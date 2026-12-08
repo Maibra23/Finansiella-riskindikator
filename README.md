@@ -157,6 +157,36 @@ pytest                              # 149 tests, incl. page smoke tests
 **Streamlit Cloud:** point a new app at this repo with main file `app/main.py` and Python
 3.11. No secrets or environment variables required.
 
+## Query it with SQL
+
+The processed data also loads into a [DuckDB](https://duckdb.org) database, so every headline
+figure in this README can be reproduced with plain SQL. The Parquet files stay the single
+source of truth; the database is a rebuildable, git-ignored copy.
+
+```bash
+pip install duckdb
+python sql/build_database.py --check     # builds data/kri.duckdb and runs every query
+duckdb data/kri.duckdb                    # or open it in the DuckDB CLI / DBeaver
+```
+
+| Query | Question | SQL used |
+|---|---|---|
+| [01](sql/queries/01_ranking_per_year.sql) | Rank of every municipality per year | `RANK() OVER (PARTITION BY ...)` |
+| [02](sql/queries/02_debt_is_not_risk.sql) | Do the ten most indebted carry the highest risk? | CTE, window rank, `QUALIFY` |
+| [03](sql/queries/03_risk_decomposition.sql) | What drives one municipality's score? | `UNPIVOT` view, window `SUM` |
+| [04](sql/queries/04_variance_share.sql) | Which factor explains most of the spread? | `covar_samp`, `var_samp`, `GROUP BY` |
+| [05](sql/queries/05_rank_persistence.sql) | Is the risk structural or cyclical? | self join on year, `corr()` |
+| [06](sql/queries/06_always_high_risk.sql) | Who has been Hög risk every year? | `HAVING`, `FILTER` |
+| [07](sql/queries/07_biggest_movers.sql) | Who moved most from 2010 to 2024? | conditional aggregation |
+| [08](sql/queries/08_robustness_summary.sql) | How many classes survive the weight test? | join, `FILTER` aggregates |
+| [09](sql/queries/09_most_uncertain_ranks.sql) | Where is the rank least certain? | joined interval columns |
+| [10](sql/queries/10_data_quality.sql) | Is the panel complete? | data quality aggregates |
+
+The schema is in [sql/schema.sql](sql/schema.sql): three tables loaded from Parquet, a
+`municipality` lookup table, a long `contribution_long` view and a `kommun_year` view joining
+results with their sensitivity interval. `tests/test_sql_layer.py` checks that the SQL answers
+equal the pandas pipeline and the figures quoted above.
+
 ---
 
 ## Pages
