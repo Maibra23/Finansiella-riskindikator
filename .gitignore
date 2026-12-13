@@ -78,3 +78,7 @@ report/*.pdf
 
 # Generated CSV mirror of the parquet (rebuilt by scripts/run_pipeline.py)
 data/processed/*.csv
+
+# DuckDB database (rebuilt from data/processed by sql/build_database.py)
+data/*.duckdb
+data/*.duckdb.wal

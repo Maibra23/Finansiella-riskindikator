@@ -29,3 +29,6 @@ openpyxl>=3.1.0
 
 # Data storage
 pyarrow>=14.0.0
+
+# SQL layer (sql/), optional for the dashboard itself
+duckdb>=1.1.0
