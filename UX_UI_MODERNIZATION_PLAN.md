@@ -15,7 +15,7 @@
 ## How to read this document
 
 - **Part A** explains *what* should change and *why*, grounded in the code.
-- **Part B** explains *how*: prioritized tasks, a five-day schedule, one self-contained the assistant prompt per task, a regression checklist, and a rollback strategy.
+- **Part B** explains *how*: prioritized tasks, a five-day schedule, one self-contained prompt per task, a regression checklist, and a rollback strategy.
 - Items marked **⚠ REVIEW** change observable behaviour, not only appearance. Each is listed in §A10 and must be explicitly approved, rejected, or modified before implementation.
 - File references use `path:line` against `f1f1d96`.
 
@@ -709,7 +709,7 @@ If Day 2 (T04) overruns, which is the highest-risk task, defer T09's two-column 
 
 ## B4. Implementation prompts
 
-> Each prompt is self-contained. Paste it into the assistant from the repo root, on branch `ux/modernization`. Every prompt assumes `UX_UI_MODERNIZATION_PLAN.md` exists in the repo and may be consulted for token values and specs.
+> Each prompt is self-contained. Run it from the repo root, on branch `ux/modernization`. Every prompt assumes `UX_UI_MODERNIZATION_PLAN.md` exists in the repo and may be consulted for token values and specs.
 
 ---
 
