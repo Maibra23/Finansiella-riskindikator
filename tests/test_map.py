@@ -84,3 +84,8 @@ class TestColormap:
 def test_all_290_municipalities_are_drawn(kri_df: pd.DataFrame, latest_year: int) -> None:
     html = build_choropleth_map(kri_df, latest_year).get_root().render()
     assert html.count('"_kri"') == 290
+
+
+def test_colour_scale_uses_decimal_comma(kri_df: pd.DataFrame, latest_year: int) -> None:
+    html = build_choropleth_map(kri_df, latest_year).get_root().render()
+    assert html.index(".xAxis)") < html.index('.tick text").text(')

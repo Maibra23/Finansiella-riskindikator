@@ -1,0 +1,20 @@
+<div class="atlas">
+  <svg class="map" role="img" aria-label="Karta över Sveriges kommuner efter riskklass"></svg>
+  <div class="left">
+    <div class="n eyebrow"></div>
+    <h2>Vilka kommuner är strukturellt sårbara, och varför?</h2>
+    <div class="search">
+      <input type="text" role="combobox" aria-expanded="false" aria-controls="atlas-hits" aria-autocomplete="list"
+        aria-label="Sök kommun" placeholder="Sök kommun" autocomplete="off">
+      <span class="n" aria-hidden="true">Ctrl K</span>
+      <ul id="atlas-hits" role="listbox" hidden></ul>
+    </div>
+    <div class="legend"></div>
+  </div>
+  <aside class="card" aria-live="polite" hidden></aside>
+  <div class="time">
+    <label class="n" for="atlas-year">Dra för att byta år</label>
+    <input id="atlas-year" type="range" step="1">
+    <div class="ticks" aria-hidden="true"></div>
+  </div>
+</div>

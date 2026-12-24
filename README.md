@@ -151,7 +151,7 @@ python scripts/run_pipeline.py      # fetch -> clean -> build index
 python scripts/run_sensitivity.py   # weight-sensitivity band (optional)
 python scripts/verify_pipeline.py   # validate the output
 python scripts/validate_against_kolada.py  # cross-check against Kolada (network)
-pytest                              # 149 tests, incl. page smoke tests
+pytest                              # 207 tests, incl. page smoke tests
 ```
 
 **Streamlit Cloud:** point a new app at this repo with main file `app/main.py` and Python
@@ -193,7 +193,7 @@ equal the pandas pipeline and the figures quoted above.
 
 | Page | What it's for |
 |---|---|
-| **Startsida** | What KRI is, headline numbers for the selected year, entry points |
+| **Startsida** | Riskatlas, an interactive map with year slider, municipality search and a fact card; what KRI is, headline numbers for the selected year, entry points |
 | **Riksöversikt** | National picture: risk-class filter, KPIs, choropleth, KRI distribution, top/bottom 15 with uncertainty intervals, all-municipality table, CSV and PDF export |
 | **Kommunanalys** | Single-municipality deep dive: KPIs with 15-year sparklines, trend, similar municipalities, full history, CSV/PDF export, data quality |
 | **Riskdekomposition** | Which of the five factors drives one municipality's score, and comparison against up to five peers |

@@ -1159,21 +1159,22 @@ The full KRI results are saved to `data/processed/kri_results.parquet` with the 
 
 ### 10.2 Design System
 
-All visual constants are defined centrally in `app/styles/theme.py`:
+All visual constants are defined centrally as tokens in `src/config.py` (`COLORS`, `INDICATOR_COLORS`, `DIVERGING_SCALE`). The app and the PDF report read the same tokens.
 
 **Color palette:**
-- Primary navy: `#0B1F3F`
-- Accent gold: `#C4A35A`
-- Risk Low (Låg): `#2E7D32` (green)
-- Risk Medium (Medel): `#F57F17` (amber)
-- Risk High (Hög): `#C62828` (red)
-- Background: `#F7F8FA`
+- Ink (text, primary controls): `#172033`
+- Slate (page ground): `#262C34`, with white sheets on top
+- Risk Low (Låg): `#4F8CC9` (blue)
+- Risk Medium (Medel): `#B9AE8E` (sand)
+- Risk High (Hög): `#D9603A` (orange)
 
-**Typography:** Source Sans Pro (headings), IBM Plex Mono (numeric KPI values)
+Blue against orange stays distinguishable with the common forms of colour vision deficiency, and every class is also written out in words. Darker variants are used for text and badges.
+
+**Typography:** Archivo, with Archivo Narrow for small labels; numbers use tabular figures
 
 **ECharts helpers** (all charts must use these to ensure consistent styling):
 - `get_echarts_base_options()`: grid, animation, background, responsive
-- `get_tooltip_style()`: dark navy tooltip with gold border
+- `get_tooltip_style()`: light tooltip card with dark text
 - `get_axis_style(axis_type)`: axis line, tick, and label styling
 
 ### 10.3 Page Architecture
@@ -1181,7 +1182,7 @@ All visual constants are defined centrally in `app/styles/theme.py`:
 | File | Page |
 |------|------|
 | `app/main.py` | Router: theme, cached data load, shared sidebar (navigation and the global year), runs the selected view |
-| `app/views/startsida.py` | Landing page: what KRI is, headline numbers, entry points |
+| `app/views/startsida.py` | Landing page: Riskatlas (interactive map with year slider, search and fact card), what KRI is, headline numbers, entry points |
 | `app/views/riksoversikt.py` | National overview: risk-class filter, KPIs, Folium choropleth, KRI distribution, top and bottom 15 with uncertainty intervals, exports |
 | `app/views/riskdekomposition.py` | Contribution of each factor for one municipality, radar against the national average, comparison with up to five peers |
 | `app/views/kommunanalys.py` | Single-municipality deep dive: KPIs, trend, similar municipalities, history, CSV and PDF export |

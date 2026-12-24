@@ -6,8 +6,8 @@ and the kommun summary line shared by Kommunanalys and Riskdekomposition.
 
 Delta rule (one rule, product-wide, UX_UI_MODERNIZATION_PLAN.md §A7.5):
 - the arrow shows the sign of the change (▲ increase, ▼ decrease);
-- the colour shows desirability: red when the change means more risk,
-  green when it means less, grey when there is no change or no comparison.
+- the colour shows desirability: orange when the change means more risk,
+  blue when it means less, grey when there is no change or no comparison.
 """
 
 from __future__ import annotations
@@ -70,7 +70,8 @@ def kpi(
 def card_header(title: str, subtitle: str = "", help_md: str | None = None) -> None:
     """Card title and subtitle, with an optional "Om ..." popover holding the explanation."""
     if help_md:
-        left, right = st.columns([5, 1], vertical_alignment="top")
+        right = st.container(horizontal=True, vertical_alignment="top")
+        left = right.container()
     else:
         left, right = st.container(), None
     with left:
@@ -83,12 +84,12 @@ def card_header(title: str, subtitle: str = "", help_md: str | None = None) -> N
         )
     if right is not None:
         with right:
-            with st.popover("Om", icon=":material/info:", width="stretch"):
+            with st.popover("Om", icon=":material/info:", width="content"):
                 st.markdown(help_md)
 
 
 def risk_badge(risk_class: str) -> str:
-    """Tinted pill with dark text, e.g. "Hög risk". Text carries the meaning, colour supports it."""
+    """Solid pill with white text, e.g. "Hög risk". Text carries the meaning, colour supports it."""
     css = {"Låg": "lag", "Medel": "medel", "Hög": "hog"}.get(risk_class, "medel")
     return f'<span class="risk-pill {css}">{html.escape(risk_class)} risk</span>'
 

@@ -17,7 +17,7 @@ from app.data import cached_pdf, kommun_history, load_kri_data, load_sensitivity
 from app.formatting import fmt_decimal, fmt_int, fmt_range
 from app.ui.components import card_header, indicator_delta, kpi, render_kommun_summary
 from app.ui.shell import render_footer, render_page_header
-from src.config import SENSITIVITY, SWEDISH_LABELS
+from src.config import COLORS, SENSITIVITY, SWEDISH_LABELS
 
 # Heavy imports (ECharts, scikit-learn) come after the shell (already drawn by the router).
 from streamlit_echarts import st_echarts
@@ -55,7 +55,7 @@ default_idx = all_names.index(prev_selection) if prev_selection in all_names els
 # ---------------------------------------------------------------------------
 # Context row: selector · summary · actions
 # ---------------------------------------------------------------------------
-sel_col, sum_col, act_col = st.columns([1.2, 2, 1.2], gap="medium", vertical_alignment="bottom")
+sel_col, sum_col, act_col = st.columns([1, 2.2, 1.1], gap="medium", vertical_alignment="bottom")
 with sel_col:
     selected_name: str = st.selectbox(
         SWEDISH_LABELS["select_municipality"],
@@ -132,7 +132,7 @@ if sens_row is not None:
     _delta_txt = fmt_decimal(SENSITIVITY["delta"], 2)
     _interval = fmt_range(sens_row["rank_p05"], sens_row["rank_p95"])
     if bool(sens_row["is_robust"]):
-        st.success(
+        st.info(
             f"**Viktkänslighet:** klassningen är stabil. {selected_name} hamnar i {risk} risk i "
             f"{_stability:.0%} av de {int(SENSITIVITY['n_draws'])} omräkningar där varje vikt "
             f"varierats med ±{_delta_txt}. Rangen ligger då inom {_interval} av {n_total}.",
@@ -202,7 +202,7 @@ for start in (0, 3):
 
 st.caption(
     f"Nyckeltal för {selected_year} jämfört med {prev_year}, med utvecklingen sedan {first_year}. "
-    "Pilen visar förändringens riktning, färgen om förändringen ökar (röd) eller minskar (grön) "
+    "Pilen visar förändringens riktning, färgen om förändringen ökar (orange) eller minskar (blå) "
     "risken. Rang 1 är den mest sårbara kommunen."
 )
 
@@ -220,7 +220,7 @@ with st.container(border=True):
         f"KRI-trend {first_year} - {last_year}",
         f"{selected_name} jämfört med rikssnittet",
         help_md=(
-            "Bakgrundsbanden visar riskzonerna (grönt Låg, gult Medel, rött Hög) med gränser "
+            "Bakgrundsbanden visar riskzonerna (blått Låg, sand Medel, orange Hög) med gränser "
             "beräknade över hela perioden. Rikssnittet är medelvärdet av alla kommuners KRI "
             "samma år och ligger nära 0 per konstruktion."
         ),
@@ -239,22 +239,22 @@ with st.container(border=True):
 
 
 def _highlight_extremes(s: pd.Series, higher_is_worse: bool = True) -> list[str]:
-    """Background tint: red for the worst value in the column, green for the best."""
+    """Background tint: orange for the worst value in the column, blue for the best."""
     if s.dtype.kind not in "iufb" or s.isna().all():
         return [""] * len(s)
     styles = [""] * len(s)
     v_min_idx, v_max_idx = s.idxmin(), s.idxmax()
     if v_min_idx == v_max_idx:
         return styles
-    worst_bg = "background-color: rgba(185, 74, 72, 0.12)"
-    best_bg = "background-color: rgba(46, 125, 91, 0.12)"
+    worst_bg = f"background-color: {COLORS['high_risk']}38"
+    best_bg = f"background-color: {COLORS['low_risk']}38"
     worst, best = (v_max_idx, v_min_idx) if higher_is_worse else (v_min_idx, v_max_idx)
     styles[s.index.get_loc(worst)] = worst_bg
     styles[s.index.get_loc(best)] = best_bg
     return styles
 
 
-_LEGEND = "Rött = sämsta värdet i kolumnen, grönt = bästa."
+_LEGEND = "Orange = sämsta värdet i kolumnen, blått = bästa."
 
 # ---------------------------------------------------------------------------
 # Peers
