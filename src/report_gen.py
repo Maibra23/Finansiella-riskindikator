@@ -36,7 +36,7 @@ from reportlab.platypus import (
 )
 from reportlab.platypus.frames import Frame
 
-from src.config import SENSITIVITY
+from src.config import COLORS, SENSITIVITY
 from src.risk_scale import RiskScale
 
 logger = logging.getLogger(__name__)
@@ -47,22 +47,32 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # Brand colours (matching dashboard theme)
 # ---------------------------------------------------------------------------
 
-C_NAVY = colors.HexColor("#0B1F3F")
-C_NAVY_LIGHT = colors.HexColor("#1B2A4A")
-C_GOLD = colors.HexColor("#C4A35A")
-C_LOW = colors.HexColor("#2E7D5B")
-C_MED = colors.HexColor("#D4A03C")
-C_HIGH = colors.HexColor("#B94A48")
-C_BG = colors.HexColor("#F7F8FA")
-C_BORDER = colors.HexColor("#EEF0F3")
-C_TEXT = colors.HexColor("#1A1A2E")
-C_MUTED = colors.HexColor("#6B7280")
+C_INK = colors.HexColor(COLORS["primary"])
+C_COVER = colors.HexColor(COLORS["slate"])
+C_COVER_BAND = colors.HexColor(COLORS["sidebar"])
+C_COVER_TEXT = colors.HexColor(COLORS["on_slate_muted"])
+C_RULE = colors.HexColor(COLORS["accent"])
+C_LOW = colors.HexColor(COLORS["low_risk"])
+C_MED = colors.HexColor(COLORS["medium_risk"])
+C_HIGH = colors.HexColor(COLORS["high_risk"])
+C_LOW_TINT = colors.HexColor(COLORS["low_risk"] + "1F", hasAlpha=True)
+C_HIGH_TINT = colors.HexColor(COLORS["high_risk"] + "1F", hasAlpha=True)
+C_BG = colors.HexColor(COLORS["hover"])
+C_BORDER = colors.HexColor(COLORS["border"])
+C_TEXT = colors.HexColor(COLORS["text_primary"])
+C_MUTED = colors.HexColor(COLORS["text_secondary"])
 C_WHITE = colors.white
 C_BLACK = colors.black
 
 PAGE_W, PAGE_H = A4
 MARGIN = 2.5 * cm
 CONTENT_W = PAGE_W - 2 * MARGIN
+
+# strftime("%B") follows the server locale, which is English on Streamlit Cloud.
+MONTHS_SV = (
+    "januari", "februari", "mars", "april", "maj", "juni",
+    "juli", "augusti", "september", "oktober", "november", "december",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +95,7 @@ def _styles() -> dict[str, ParagraphStyle]:
             fontName="Helvetica",
             fontSize=13,
             leading=18,
-            textColor=colors.HexColor("#C8D0DC"),
+            textColor=C_COVER_TEXT,
             alignment=TA_LEFT,
             spaceBefore=8,
         ),
@@ -94,7 +104,7 @@ def _styles() -> dict[str, ParagraphStyle]:
             fontName="Helvetica",
             fontSize=10,
             leading=14,
-            textColor=colors.HexColor("#9CA3AF"),
+            textColor=C_COVER_TEXT,
             alignment=TA_LEFT,
         ),
         "h1": ParagraphStyle(
@@ -102,7 +112,7 @@ def _styles() -> dict[str, ParagraphStyle]:
             fontName="Helvetica-Bold",
             fontSize=18,
             leading=24,
-            textColor=C_NAVY,
+            textColor=C_INK,
             spaceBefore=20,
             spaceAfter=8,
         ),
@@ -111,17 +121,18 @@ def _styles() -> dict[str, ParagraphStyle]:
             fontName="Helvetica-Bold",
             fontSize=13,
             leading=18,
-            textColor=C_NAVY,
-            spaceBefore=14,
+            textColor=C_INK,
+            spaceBefore=10,
             spaceAfter=4,
+            keepWithNext=1,
         ),
         "body": ParagraphStyle(
             "body",
             fontName="Helvetica",
             fontSize=10,
-            leading=15,
+            leading=13.5,
             textColor=C_TEXT,
-            spaceAfter=6,
+            spaceAfter=5,
         ),
         "body_bold": ParagraphStyle(
             "body_bold",
@@ -164,7 +175,7 @@ def _styles() -> dict[str, ParagraphStyle]:
             fontName="Helvetica-Bold",
             fontSize=22,
             leading=26,
-            textColor=C_NAVY,
+            textColor=C_INK,
             alignment=TA_CENTER,
         ),
         "kpi_label": ParagraphStyle(
@@ -194,13 +205,14 @@ class _KRIDocTemplate(BaseDocTemplate):
         self._page_number += 1
 
     def handle_pageEnd(self) -> None:
+        # Before the base class closes the page, or the footer lands on the next one.
+        if self._page_number > 1:  # the cover has no footer
+            self._draw_footer()
         super().handle_pageEnd()
+
+    def _draw_footer(self) -> None:
         canvas = self.canv
         page = self._page_number
-
-        # Cover page: no footer
-        if page == 1:
-            return
 
         # Footer bar
         canvas.saveState()
@@ -214,7 +226,7 @@ class _KRIDocTemplate(BaseDocTemplate):
 
         # Centre: KRI label
         canvas.setFont("Helvetica-Bold", 7.5)
-        canvas.setFillColor(C_NAVY)
+        canvas.setFillColor(C_INK)
         label = "Kommunal Finansiell Riskindikator"
         canvas.drawCentredString(PAGE_W / 2, 0.45 * cm, label)
 
@@ -345,7 +357,7 @@ def _trend_drawing(yearly_avg: dict[int, float], width: float, height: float) ->
     # Line segments
     for i in range(len(years) - 1):
         d.add(Line(xp(i), yp(vals[i]), xp(i + 1), yp(vals[i + 1]),
-                   strokeColor=C_NAVY, strokeWidth=1.5))
+                   strokeColor=C_INK, strokeWidth=1.5))
 
     # Year labels (every 2)
     for i, yr in enumerate(years):
@@ -371,12 +383,14 @@ def _risk_table(
     rows: list[tuple[int, str, float, str]],
     styles_dict: dict[str, ParagraphStyle],
     uncertainty: dict[int, str] | None = None,
+    compact: bool = False,
 ) -> Table:
     """Build a styled table: Rang | Kommun | KRI Poäng | Riskklass [| Osäkerhet].
 
     *uncertainty* maps rank to a pre-formatted cell ("4-13" or "gränsfall").
     Omitted when the weight-sensitivity layer is not built, so the exported
     report carries exactly the same caveats the screen does: no more, no less.
+    *compact* narrows the four columns so two tables fit side by side.
     """
     show_unc = bool(uncertainty)
     header = [
@@ -403,13 +417,15 @@ def _risk_table(
     col_widths = (
         [1.4 * cm, 4.8 * cm, 2.4 * cm, 2.2 * cm, 2.4 * cm]
         if show_unc
+        else [1.3 * cm, 2.4 * cm, 2.1 * cm, 2.0 * cm]
+        if compact
         else [1.4 * cm, 6.2 * cm, 2.6 * cm, 2.4 * cm]
     )
     t = Table(data, colWidths=col_widths, repeatRows=1)
 
     ts = TableStyle([
         # Header
-        ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
+        ("BACKGROUND", (0, 0), (-1, 0), C_INK),
         ("TEXTCOLOR", (0, 0), (-1, 0), C_WHITE),
         ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, 0), 9),
@@ -418,14 +434,14 @@ def _risk_table(
         # Body
         ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
         ("FONTSIZE", (0, 1), (-1, -1), 9),
-        ("BOTTOMPADDING", (0, 1), (-1, -1), 5),
-        ("TOPPADDING", (0, 1), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 1), (-1, -1), 4),
+        ("TOPPADDING", (0, 1), (-1, -1), 4),
         # Zebra stripes
-        *[("BACKGROUND", (0, i), (-1, i), colors.HexColor("#F9FAFB"))
+        *[("BACKGROUND", (0, i), (-1, i), C_BG)
           for i in range(2, len(data), 2)],
         # Grid
         ("GRID", (0, 0), (-1, -1), 0.4, C_BORDER),
-        ("LINEBELOW", (0, 0), (-1, 0), 1.2, C_GOLD),
+        ("LINEBELOW", (0, 0), (-1, 0), 1.2, C_RULE),
         ("ALIGN", (0, 0), (0, -1), "CENTER"),
         ("ALIGN", (2, 0), (2, -1), "RIGHT"),
     ])
@@ -443,19 +459,19 @@ def _risk_table(
 # ---------------------------------------------------------------------------
 
 def _page1_cover(canvas: Any, doc: Any, report_year: int) -> None:
-    """Draw full-bleed navy cover directly onto canvas."""
+    """Draw full-bleed slate cover directly onto canvas."""
     canvas.saveState()
 
-    # Navy background
-    canvas.setFillColor(C_NAVY)
+    # Slate background
+    canvas.setFillColor(C_COVER)
     canvas.rect(0, 0, PAGE_W, PAGE_H, fill=1, stroke=0)
 
-    # Gold accent strip (left edge)
-    canvas.setFillColor(C_GOLD)
+    # Accent strip (left edge)
+    canvas.setFillColor(C_RULE)
     canvas.rect(0, 0, 0.55 * cm, PAGE_H, fill=1, stroke=0)
 
     # Bottom data-band
-    canvas.setFillColor(C_NAVY_LIGHT)
+    canvas.setFillColor(C_COVER_BAND)
     canvas.rect(0, 0, PAGE_W, 3.5 * cm, fill=1, stroke=0)
 
     # Title block
@@ -465,11 +481,11 @@ def _page1_cover(canvas: Any, doc: Any, report_year: int) -> None:
     canvas.drawString(tx, PAGE_H - 5.5 * cm, "Kommunal Finansiell")
     canvas.drawString(tx, PAGE_H - 7.0 * cm, "Riskindikator")
 
-    canvas.setFillColor(C_GOLD)
+    canvas.setFillColor(C_RULE)
     canvas.setFont("Helvetica-Bold", 44)
     canvas.drawString(tx, PAGE_H - 9.5 * cm, str(report_year))
 
-    canvas.setFillColor(colors.HexColor("#C8D0DC"))
+    canvas.setFillColor(C_COVER_TEXT)
     canvas.setFont("Helvetica", 13)
     canvas.drawString(tx, PAGE_H - 11.2 * cm,
                       "Analys av strukturell ekonomisk sårbarhet")
@@ -477,14 +493,15 @@ def _page1_cover(canvas: Any, doc: Any, report_year: int) -> None:
                       "i Sveriges 290 kommuner")
 
     # Decorative rule
-    canvas.setStrokeColor(C_GOLD)
+    canvas.setStrokeColor(C_RULE)
     canvas.setLineWidth(1.5)
     canvas.line(tx, PAGE_H - 13.0 * cm, tx + 5 * cm, PAGE_H - 13.0 * cm)
 
     # Meta block
     canvas.setFont("Helvetica", 9.5)
-    canvas.setFillColor(colors.HexColor("#9CA3AF"))
-    today = date.today().strftime("%d %B %Y").lstrip("0")
+    canvas.setFillColor(C_COVER_TEXT)
+    now = date.today()
+    today = f"{now.day} {MONTHS_SV[now.month - 1]} {now.year}"
     canvas.drawString(tx, 2.6 * cm, f"Analysperiod: 2010 till {report_year}")
     canvas.drawString(tx, 1.9 * cm, f"Publicerad: {today}")
     canvas.drawString(tx, 1.2 * cm, "Källa: SCB, Arbetsförmedlingen/Kolada")
@@ -589,8 +606,8 @@ def generate_report(
     cover_frame = Frame(0, 0, PAGE_W, PAGE_H, leftPadding=0, rightPadding=0,
                         topPadding=0, bottomPadding=0, id="cover")
     content_frame = Frame(
-        MARGIN, MARGIN + 1.0 * cm,
-        CONTENT_W, PAGE_H - 2 * MARGIN - 1.0 * cm,
+        MARGIN, 1.3 * cm,
+        CONTENT_W, PAGE_H - MARGIN - 1.3 * cm,
         id="content",
     )
 
@@ -598,9 +615,9 @@ def generate_report(
         _page1_cover(canvas, doc, report_year)
 
     def _draw_content(canvas: Any, doc: Any) -> None:
-        # Subtle top rule in gold
+        # Subtle top rule
         canvas.saveState()
-        canvas.setStrokeColor(C_GOLD)
+        canvas.setStrokeColor(C_RULE)
         canvas.setLineWidth(2.5)
         canvas.line(MARGIN, PAGE_H - MARGIN + 0.3 * cm,
                     PAGE_W - MARGIN, PAGE_H - MARGIN + 0.3 * cm)
@@ -619,7 +636,7 @@ def generate_report(
 
     # ── PAGE 2: Executive summary ------------------------------------------
     story.append(Paragraph("Sammanfattning", S["h1"]))
-    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_GOLD, spaceAfter=10))
+    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_RULE, spaceAfter=10))
 
     intro = (
         f"Kommunal Finansiell Riskindikator (KRI) rangordnar alla Sveriges 290 kommuner "
@@ -652,8 +669,8 @@ def generate_report(
     kpi_table.setStyle(TableStyle([
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#FFF5F5")),
-        ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#F0FBF4")),
+        ("BACKGROUND", (0, 0), (0, -1), C_HIGH_TINT),
+        ("BACKGROUND", (2, 0), (2, -1), C_LOW_TINT),
         ("BOX", (0, 0), (-1, -1), 0.4, C_BORDER),
         ("INNERGRID", (0, 0), (-1, -1), 0.4, C_BORDER),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
@@ -661,7 +678,7 @@ def generate_report(
         ("LINEBELOW", (0, 0), (0, 0), 2, C_HIGH),
         ("LINEBELOW", (1, 0), (1, 0), 2, C_MED),
         ("LINEBELOW", (2, 0), (2, 0), 2, C_LOW),
-        ("LINEBELOW", (3, 0), (3, 0), 2, C_GOLD),
+        ("LINEBELOW", (3, 0), (3, 0), 2, C_RULE),
     ]))
     story.append(kpi_table)
     story.append(Spacer(1, 14))
@@ -686,26 +703,37 @@ def generate_report(
         story.append(Paragraph(f"• {f}", S["body"]))
 
     story.append(Spacer(1, 12))
-    story.append(Paragraph("Fem mest sårbara kommuner", S["h2"]))
     top5_rows_data = [
         (int(r["rank"]), str(r["municipality_name"]), float(r["kri_score"]), str(r["risk_class"]))
         for _, r in top5_high.iterrows()
     ]
-    story.append(_risk_table(top5_rows_data, S))
-
-    story.append(Spacer(1, 12))
-    story.append(Paragraph("Fem mest robusta kommuner", S["h2"]))
     bot5_rows_data = [
         (int(r["rank"]), str(r["municipality_name"]), float(r["kri_score"]), str(r["risk_class"]))
         for _, r in bot5.sort_values("rank", ascending=False).iterrows()
     ]
-    story.append(_risk_table(bot5_rows_data, S))
+    top_bottom = Table(
+        [
+            [Paragraph("Fem mest sårbara kommuner", S["h2"]),
+             Paragraph("Fem mest robusta kommuner", S["h2"])],
+            [_risk_table(top5_rows_data, S, compact=True),
+             _risk_table(bot5_rows_data, S, compact=True)],
+        ],
+        colWidths=[CONTENT_W / 2] * 2,
+    )
+    top_bottom.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+        ("LEFTPADDING", (0, 0), (0, -1), 0),
+        ("LEFTPADDING", (1, 0), (1, -1), CONTENT_W / 2 - 7.8 * cm),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    story.append(top_bottom)
 
     story.append(PageBreak())
 
     # ── PAGE 3: Methodology ------------------------------------------------
     story.append(Paragraph("Metodik", S["h1"]))
-    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_GOLD, spaceAfter=10))
+    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_RULE, spaceAfter=10))
 
     story.append(Paragraph("Indexkonstruktion", S["h2"]))
     story.append(Paragraph(
@@ -744,17 +772,17 @@ def generate_report(
         [Paragraph(c, S["table_cell"]) for c in row]
         for row in var_rows
     ]
-    var_table = Table(var_data, colWidths=[5.0 * cm, 1.8 * cm, 3.5 * cm, 4.3 * cm])
+    var_table = Table(var_data, colWidths=[5.8 * cm, 1.8 * cm, 3.5 * cm, 4.5 * cm])
     var_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
+        ("BACKGROUND", (0, 0), (-1, 0), C_INK),
         ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
         ("FONTSIZE", (0, 1), (-1, -1), 9),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        *[("BACKGROUND", (0, i), (-1, i), colors.HexColor("#F9FAFB"))
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        *[("BACKGROUND", (0, i), (-1, i), C_BG)
           for i in range(2, len(var_data), 2)],
         ("GRID", (0, 0), (-1, -1), 0.4, C_BORDER),
-        ("LINEBELOW", (0, 0), (-1, 0), 1.2, C_GOLD),
+        ("LINEBELOW", (0, 0), (-1, 0), 1.2, C_RULE),
     ]))
     story.append(var_table)
 
@@ -804,8 +832,8 @@ def generate_report(
     story.append(Paragraph("Klassificering", S["h2"]))
     story.append(Paragraph(
         "Kommuner klassificeras baserat på kvantilandelar inom varje år: kommuner med KRI "
-        "under 25:e percentilen = Låg risk (grön), mellan 25:e och 75:e percentilen = Medel risk (gul), "
-        "över 75:e percentilen = Hög risk (röd). Klassificeringen är relativ och stabil "
+        "under 25:e percentilen = Låg risk (blå), mellan 25:e och 75:e percentilen = Medel risk (sand), "
+        "över 75:e percentilen = Hög risk (orange). Klassificeringen är relativ och stabil "
         "mot extremvärden.",
         S["body"],
     ))
@@ -823,7 +851,7 @@ def generate_report(
 
     # ── PAGE 4: Results ----------------------------------------------------
     story.append(Paragraph(f"Resultat {report_year}", S["h1"]))
-    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_GOLD, spaceAfter=10))
+    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_RULE, spaceAfter=10))
 
     # Distribution chart + trend chart side by side
     chart_col_w = CONTENT_W / 2 - 0.3 * cm
@@ -852,7 +880,6 @@ def generate_report(
         ("RIGHTPADDING", (0, 0), (-1, -1), 0),
     ]))
     story.append(chart_labels)
-    story.append(Spacer(1, 14))
 
     story.append(Paragraph("Topp 20 högst risk", S["h2"]))
     top20_data = [
@@ -872,7 +899,7 @@ def generate_report(
             f"percentilen av rangen. Kommuner som byter riskklass i mer än "
             f"{1 - SENSITIVITY['robust_threshold']:.0%} av omräkningarna markeras "
             f"gränsfall och ligger nära gränsen mellan två riskklasser. "
-            f"Se avsnittet Viktkänslighet nedan.",
+            f"Se avsnittet Viktkänslighet i Metodik.",
             S["small"],
         ))
 
@@ -880,7 +907,7 @@ def generate_report(
 
     # ── PAGE 5: Conclusions ------------------------------------------------
     story.append(Paragraph("Slutsatser och begränsningar", S["h1"]))
-    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_GOLD, spaceAfter=10))
+    story.append(HRFlowable(width=CONTENT_W, thickness=1.5, color=C_RULE, spaceAfter=10))
 
     story.append(Paragraph("Huvudslutsatser", S["h2"]))
     conclusions = [

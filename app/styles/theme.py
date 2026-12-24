@@ -20,7 +20,7 @@ from src.config import COLORS
 
 
 def apply_streamlit_theme() -> None:
-    """Set page config and inject banking-style CSS (fonts, sidebar, layout)."""
+    """Set page config and inject the CSS the native theme cannot express (sheets, sidebar, tables)."""
     try:
         st.set_page_config(
             page_title="KRI Kontrollpanel",
@@ -48,8 +48,12 @@ def apply_streamlit_theme() -> None:
     text_ter = COLORS["text_tertiary"]
     card = COLORS["card_bg"]
     hover = COLORS["hover"]
-    low = COLORS["low_risk"]
-    high = COLORS["high_risk"]
+    slate = COLORS["slate"]
+    side = COLORS["sidebar"]
+    panel = COLORS["panel"]
+    panel_border = COLORS["panel_border"]
+    on_dark = COLORS["on_slate"]
+    on_dark_muted = COLORS["on_slate_muted"]
 
     css = f"""
     <style>
@@ -57,14 +61,12 @@ def apply_streamlit_theme() -> None:
     :root {{
         --kri-pad-x: 1.5rem;
         --kri-pad-y: 2rem;
-        --kri-label-upper: 11px;
-        --kri-label-track: 1.5px;
-        /* Matches .brand-mark::before (4px) + gap (10px) so hero eyebrow lines up with sidebar mark */
-        --kri-brand-bar-offset: 14px;
-        /* Minimal top inset inside .lp-hero so gold eyebrow aligns with sidebar (avoid stacking on --kri-pad-y) */
-        --kri-hero-pad-top: 0.35rem;
-        /* Streamlit bundles Source Sans 3; no external font download. */
-        --kri-font: "Source Sans 3", "Source Sans Pro", -apple-system, "Segoe UI", sans-serif;
+        --kri-sheet-pad: 40px;
+        --kri-label-upper: 12px;
+        --kri-label-track: 0.8px;
+        /* Served from app/static/fonts through config.toml; no external font download. */
+        --kri-font: Archivo, -apple-system, "Segoe UI", sans-serif;
+        --kri-font-label: "Archivo Narrow", Archivo, "Segoe UI", sans-serif;
     }}
 
     #MainMenu {{visibility: hidden;}}
@@ -87,12 +89,13 @@ def apply_streamlit_theme() -> None:
         top: 0.75rem !important;
         left: 0.75rem !important;
         z-index: 1002 !important;
-        background: {p} !important;
-        color: #FFFFFF !important;
-        border-radius: 4px;
+        background: {side} !important;
+        color: {on_dark} !important;
+        border: 1px solid {panel_border} !important;
+        border-radius: 2px;
     }}
     [data-testid="stExpandSidebarButton"] * {{
-        color: #FFFFFF !important;
+        color: {on_dark} !important;
     }}
 
     html, body {{
@@ -100,8 +103,12 @@ def apply_streamlit_theme() -> None:
     }}
     /* Keyboard focus must always be visible (WCAG 2.4.7). */
     :focus-visible {{
-        outline: 2px solid {COLORS["secondary"]} !important;
+        outline: 2px solid {p} !important;
         outline-offset: 2px !important;
+    }}
+    [data-testid="stSidebar"] :focus-visible,
+    [data-testid="stExpandSidebarButton"]:focus-visible {{
+        outline-color: {on_dark} !important;
     }}
 
     /* Main content only, never force dark body text on [class*="css"] or it paints the sidebar unreadable */
@@ -110,15 +117,24 @@ def apply_streamlit_theme() -> None:
         color: {text_pri};
     }}
 
-    .stApp {{
-        background-color: {bg};
+    /* Streamlit fades captions to 60 % of the text colour, which is below 4.5:1. */
+    [data-testid="stMain"] [data-testid="stCaptionContainer"] {{
+        color: {text_sec};
+        opacity: 1;
     }}
 
-    .block-container {{
-        padding-top: var(--kri-pad-y) !important;
-        padding-bottom: var(--kri-pad-y) !important;
-        padding-left: var(--kri-pad-x) !important;
-        padding-right: var(--kri-pad-x) !important;
+    /* Every page is a white sheet on slate. The slate lives here and not in
+       config.toml, because menus, popovers and tables inherit the theme background. */
+    .stApp {{
+        background-color: {slate};
+    }}
+
+    [data-testid="stMain"] .block-container {{
+        background: {bg};
+        border-radius: 2px;
+        padding: var(--kri-sheet-pad) !important;
+        margin: var(--kri-sheet-pad) auto;
+        width: calc(100% - 2 * var(--kri-sheet-pad));
         max-width: 1480px !important;
     }}
 
@@ -130,9 +146,9 @@ def apply_streamlit_theme() -> None:
     }}
 
     [data-testid="stSidebar"] {{
-        background-color: {p};
-        color: #E8ECF4 !important;
-        border-right: 1px solid {border};
+        background-color: {side};
+        color: {on_dark} !important;
+        border-right: 1px solid {panel};
     }}
 
     /* Sidebar header only holds the collapse button (auto-nav is off in config.toml).
@@ -146,12 +162,12 @@ def apply_streamlit_theme() -> None:
         z-index: 2;
     }}
     [data-testid="stSidebarCollapseButton"] button {{
-        color: rgba(255, 255, 255, 0.75) !important;
+        color: {on_dark_muted} !important;
     }}
 
     /* Streamlit puts sidebar widgets in stSidebarContent (often no .block-container); pad this node so gutters match main */
     [data-testid="stSidebarContent"] {{
-        color: #E8ECF4 !important;
+        color: {on_dark} !important;
         box-sizing: border-box !important;
         padding-top: var(--kri-pad-y) !important;
         padding-bottom: var(--kri-pad-y) !important;
@@ -170,7 +186,8 @@ def apply_streamlit_theme() -> None:
     }}
 
     [data-testid="stSidebar"] label {{
-        color: rgba(255,255,255,0.5) !important;
+        color: {on_dark_muted} !important;
+        font-family: var(--kri-font-label) !important;
         font-size: var(--kri-label-upper) !important;
         text-transform: uppercase !important;
         letter-spacing: var(--kri-label-track) !important;
@@ -178,7 +195,7 @@ def apply_streamlit_theme() -> None:
     }}
 
     [data-testid="stSidebar"] .stSlider {{
-        color: #E8ECF4 !important;
+        color: {on_dark} !important;
     }}
     /* White select box: must stay dark text */
     [data-testid="stSidebar"] [data-baseweb="select"] > div {{
@@ -194,50 +211,54 @@ def apply_streamlit_theme() -> None:
     }}
 
     [data-testid="stSidebarNav"] li > a {{
-        color: rgba(255,255,255,0.75) !important;
-        border-radius: 4px;
+        color: {on_dark_muted} !important;
+        border-radius: 2px;
         padding: 9px 12px !important;
         border-left: 2px solid transparent !important;
     }}
 
     [data-testid="stSidebarNav"] li > a:hover {{
-        background: rgba(255,255,255,0.05) !important;
-        color: #FFFFFF !important;
+        background: {panel} !important;
+        color: {on_dark} !important;
     }}
 
     [data-testid="stSidebarNav"] li > a[aria-current="page"] {{
-        background: rgba(196,163,90,0.12) !important;
-        color: #FFFFFF !important;
-        border-left: 2px solid {accent} !important;
+        background: {panel} !important;
+        color: {on_dark} !important;
+        border-left: 2px solid {on_dark} !important;
     }}
 
     /* Sidlänkar: Streamlit sätter mörk text på mörk bakgrund, tvinga ljus text + spann. */
     [data-testid="stSidebarContent"] a[href] {{
         text-decoration: none !important;
-        color: rgba(255, 255, 255, 0.92) !important;
-        font-size: 13.5px !important;
+        color: {on_dark} !important;
+        font-size: 14px !important;
         line-height: 1.45 !important;
         font-family: var(--kri-font) !important;
         background: transparent !important;
         background-color: transparent !important;
     }}
     [data-testid="stSidebarContent"] a[href] span {{
-        color: rgba(255, 255, 255, 0.92) !important;
+        color: {on_dark} !important;
     }}
     [data-testid="stSidebarContent"] a[href]:hover,
     [data-testid="stSidebarContent"] a[href]:hover span {{
-        color: #FFFFFF !important;
-        background-color: rgba(255, 255, 255, 0.08) !important;
+        color: {on_dark} !important;
+        background-color: {panel} !important;
     }}
     [data-testid="stSidebarContent"] a[href][aria-current="page"],
     [data-testid="stSidebarContent"] a[href][aria-current="page"] span {{
-        color: #FFFFFF !important;
-        background-color: rgba(196, 163, 90, 0.22) !important;
+        color: {on_dark} !important;
+        background-color: {panel} !important;
+        font-weight: 600 !important;
+    }}
+    [data-testid="stSidebarContent"] a[href][aria-current="page"] {{
+        box-shadow: inset 3px 0 0 {on_dark};
     }}
 
     [data-testid="stSidebar"] [data-testid="stCaption"],
     [data-testid="stSidebar"] .stCaption {{
-        color: rgba(255, 255, 255, 0.72) !important;
+        color: {on_dark_muted} !important;
     }}
 
     /* Borttagen: bred .stApp > ... > div {{ padding-top }} gav vertikal glidning mellan huvudyta och sidopanel */
@@ -268,7 +289,7 @@ def apply_streamlit_theme() -> None:
     [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] {{
         background: {card} !important;
         border: 1px solid {border} !important;
-        border-radius: 4px !important;
+        border-radius: 2px !important;
         padding: 16px 20px !important;
     }}
     [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stHorizontalBlock"] button {{
@@ -276,15 +297,13 @@ def apply_streamlit_theme() -> None:
     }}
 
 
-    /* Optional tone overrides the colour so the arrow can show the direction of change
-
     .mono, .num {{ font-variant-numeric: tabular-nums; }}
 
     /* Cards */
     .card {{
         background: {card};
         border: 1px solid {border};
-        border-radius: 4px;
+        border-radius: 2px;
         padding: 22px 24px;
         margin-bottom: 0;
     }}
@@ -297,13 +316,13 @@ def apply_streamlit_theme() -> None:
         border-bottom: 1px solid {border};
     }}
     .card-title {{
-        font-size: 15px;
+        font-size: 18px;
         font-weight: 700;
         color: {p};
         letter-spacing: -0.2px;
     }}
     .card-subtitle {{
-        font-size: 11.5px;
+        font-size: 13px;
         color: {text_sec};
         margin-top: 2px;
     }}
@@ -318,6 +337,7 @@ def apply_streamlit_theme() -> None:
         border-bottom: 1px solid {border};
     }}
     .eyebrow {{
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
@@ -325,22 +345,26 @@ def apply_streamlit_theme() -> None:
         font-weight: 600;
         margin-bottom: 6px;
     }}
-    .page-title {{
-        font-size: 28px;
-        font-weight: 700;
+    /* The h1 in the selector outranks Streamlit's own heading rule. */
+    .page-header h1.page-title {{
+        font-size: 34px;
+        font-weight: 800;
+        line-height: 1.1;
         color: {p};
-        letter-spacing: -0.5px;
-        margin: 0 0 4px 0;
+        letter-spacing: -0.3px;
+        margin: 0 0 6px 0;
+        padding: 0;
     }}
     .page-sub {{
-        font-size: 13.5px;
+        font-size: 15px;
         color: {text_sec};
     }}
     .header-meta {{
         text-align: right;
-        font-size: 11px;
+        font-size: var(--kri-label-upper);
+        font-weight: 600;
         color: {text_ter};
-        font-family: var(--kri-font);
+        font-family: var(--kri-font-label);
         font-variant-numeric: tabular-nums;
         text-transform: uppercase;
         letter-spacing: 0.8px;
@@ -349,8 +373,8 @@ def apply_streamlit_theme() -> None:
         font-size: 32px;
         color: {p};
         font-family: var(--kri-font);
-        font-weight: 300;
-        letter-spacing: -1px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
         line-height: 1;
         margin-bottom: 4px;
     }}
@@ -358,17 +382,18 @@ def apply_streamlit_theme() -> None:
     /* Sidebar brand */
     .sidebar-brand {{
         padding-bottom: 24px;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
+        border-bottom: 1px solid {panel_border};
         margin-bottom: 24px;
     }}
     .brand-mark {{
         display: flex;
         align-items: center;
         gap: 10px;
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         letter-spacing: var(--kri-label-track);
         text-transform: uppercase;
-        color: {accent};
+        color: {on_dark_muted};
         font-weight: 600;
     }}
     .brand-mark::before {{
@@ -376,42 +401,46 @@ def apply_streamlit_theme() -> None:
         display: block;
         width: 4px;
         height: 16px;
-        background: {accent};
+        background: {on_dark};
     }}
     .brand-title {{
-        font-size: 17px;
-        font-weight: 700;
+        font-size: 20px;
+        font-weight: 800;
         margin-top: 6px;
-        color: #FFFFFF;
+        color: {on_dark};
         letter-spacing: -0.2px;
     }}
     .brand-sub {{
         font-size: var(--kri-label-upper);
-        color: rgba(255,255,255,0.55);
+        color: {on_dark_muted};
         margin-top: 2px;
     }}
     .nav-section-label,
     .nav-section {{
+        font-family: var(--kri-font-label);
+        font-weight: 600;
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
-        color: rgba(255,255,255,0.4);
+        color: {on_dark_muted};
         margin-bottom: 12px;
     }}
     .control-label {{
+        font-family: var(--kri-font-label);
+        font-weight: 600;
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
-        color: rgba(255,255,255,0.5);
+        color: {on_dark_muted};
         margin-bottom: 10px;
         margin-top: 8px;
     }}
     .sidebar-footer {{
-        font-size: 10px;
-        color: rgba(255,255,255,0.35);
+        font-size: 12px;
+        color: {on_dark_muted};
         padding-top: 16px;
         margin-top: 8px;
-        border-top: 1px solid rgba(255,255,255,0.06);
+        border-top: 1px solid {panel_border};
         line-height: 1.5;
     }}
 
@@ -424,11 +453,12 @@ def apply_streamlit_theme() -> None:
     .kri-table thead th {{
         text-align: left;
         padding: 10px 12px;
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
         color: {text_sec};
-        border-bottom: 1.5px solid {p};
+        border-bottom: 2px solid {p};
         font-weight: 600;
     }}
     .kri-table thead th.num {{ text-align: right; }}
@@ -441,38 +471,37 @@ def apply_streamlit_theme() -> None:
         text-align: right;
         font-variant-numeric: tabular-nums;
         font-family: var(--kri-font);
-        font-variant-numeric: tabular-nums;
-        font-size: 12.5px;
+        font-size: 13px;
     }}
     .kri-table tbody tr:hover {{ background: {hover}; }}
     .rank-cell {{
         font-family: var(--kri-font);
         font-variant-numeric: tabular-nums;
         color: {text_ter};
-        font-size: 11.5px;
+        font-size: 12.5px;
         width: 36px;
     }}
     .kommun-name {{ font-weight: 600; color: {p}; }}
     .risk-pill {{
         display: inline-block;
-        padding: 2px 9px;
+        padding: 3px 9px;
         border-radius: 2px;
-        font-size: 10.5px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.7px;
+        font-size: 12.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        border: 1px solid transparent;
     }}
-    .risk-pill.hog {{ background: rgba(185,74,72,0.12); color: {high}; border: 1px solid rgba(185,74,72,0.3); }}
-    .risk-pill.medel {{ background: rgba(212,160,60,0.12); color: {COLORS["medium_risk_text"]}; border: 1px solid rgba(212,160,60,0.3); }}
-    .risk-pill.lag {{ background: rgba(46,125,91,0.12); color: {low}; border: 1px solid rgba(46,125,91,0.3); }}
+    .risk-pill.hog {{ background: {COLORS["high_risk_badge"]}; color: #FFFFFF; }}
+    .risk-pill.medel {{ background: {COLORS["medium_risk_badge"]}; color: #FFFFFF; }}
+    .risk-pill.lag {{ background: {COLORS["low_risk_badge"]}; color: #FFFFFF; }}
     /* Gränsfall: markör för viktkänslighet, inte en fjärde riskklass. Medvetet
-       färglös: gult betyder redan "Medel" i panelen, så en gul markör på en
-       Hög-kommun skulle läsas som en nedgradering. Fylld ram = fastställd
+       färglös: sandfärg betyder redan "Medel" i panelen, så en sandfärgad markör
+       på en Hög-kommun skulle läsas som en nedgradering. Fylld etikett = fastställd
        klassning, streckad ram = klassningen är preliminär. */
     .risk-pill.granfall {{
         background: transparent;
         color: {text_ter};
-        border: 1px dashed rgba(156,163,175,0.55);
+        border: 1px dashed {text_ter};
         text-transform: none;
         letter-spacing: 0.2px;
         font-weight: 500;
@@ -482,7 +511,7 @@ def apply_streamlit_theme() -> None:
         margin-top: 28px;
         padding-top: 16px;
         border-top: 1px solid {border};
-        font-size: 11px;
+        font-size: 12px;
         color: {text_ter};
         display: flex;
         justify-content: space-between;
@@ -492,8 +521,8 @@ def apply_streamlit_theme() -> None:
     .footer-note code {{
         font-family: var(--kri-font);
         font-variant-numeric: tabular-nums;
-        font-size: 10.5px;
-        background: {bg};
+        font-size: 12px;
+        background: {COLORS["surface_muted"]};
         padding: 2px 6px;
         border-radius: 2px;
         color: {text_sec};
@@ -503,13 +532,13 @@ def apply_streamlit_theme() -> None:
     /* Bred regel, träffar alla knappar i sidopanelen oberoende av stPills-hierarki.
        button * fångar text i p/span/div oavsett vad Streamlit renderar inuti knappen. */
     [data-testid="stSidebar"] button {{
-        background-color: rgba(255,255,255,0.10) !important;
-        border: 1px solid rgba(255,255,255,0.25) !important;
-        border-radius: 4px !important;
+        background-color: {panel} !important;
+        border: 1px solid {panel_border} !important;
+        border-radius: 2px !important;
         padding: 4px 9px !important;
         font-family: var(--kri-font) !important;
         font-variant-numeric: tabular-nums;
-        font-size: 11px !important;
+        font-size: 12px !important;
         font-weight: 500 !important;
         min-height: auto !important;
         height: auto !important;
@@ -519,68 +548,61 @@ def apply_streamlit_theme() -> None:
     }}
     [data-testid="stSidebar"] button,
     [data-testid="stSidebar"] button * {{
-        color: #F3F4F6 !important;
+        color: {on_dark} !important;
     }}
     [data-testid="stSidebar"] button:hover {{
-        background-color: rgba(255,255,255,0.18) !important;
-        border-color: rgba(255,255,255,0.40) !important;
+        background-color: {panel_border} !important;
+        border-color: {on_dark_muted} !important;
     }}
     [data-testid="stSidebar"] button:hover,
     [data-testid="stSidebar"] button:hover * {{
-        color: #FFFFFF !important;
+        color: {on_dark} !important;
     }}
-    /* Vald chip: guld bakgrund, mörk marin text */
-    [data-testid="stSidebar"] button[aria-pressed="true"] {{
-        background-color: {accent} !important;
-        border-color: {accent} !important;
+    /* Vald chip: vit bakgrund, mörk text */
+    [data-testid="stSidebar"] button:is([aria-checked="true"], [aria-pressed="true"]) {{
+        background-color: {on_dark} !important;
+        border-color: {on_dark} !important;
         font-weight: 600 !important;
     }}
-    [data-testid="stSidebar"] button[aria-pressed="true"],
-    [data-testid="stSidebar"] button[aria-pressed="true"] * {{
+    [data-testid="stSidebar"] button:is([aria-checked="true"], [aria-pressed="true"]),
+    [data-testid="stSidebar"] button:is([aria-checked="true"], [aria-pressed="true"]) * {{
         color: {p} !important;
     }}
 
     .sidebar-control {{
         margin-top: 24px;
         padding-top: 20px;
-        border-top: 1px solid rgba(255,255,255,0.08);
+        border-top: 1px solid {panel_border};
     }}
 
     /* ── Landing page (.lp-*): scoped to home; tokens from COLORS --------- */
     .lp-hero {{
         background: {p};
-        border-radius: 4px;
-        padding: var(--kri-hero-pad-top) var(--kri-pad-x) 20px;
+        border-radius: 2px;
+        padding: 20px;
         margin-bottom: 0;
         margin-top: 0 !important;
-        border: 1px solid rgba(196,163,90,0.25);
     }}
     .lp-hero-inner {{
-        max-width: 720px;
-        margin: 0 auto;
         text-align: left;
     }}
     .lp-eyebrow {{
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
-        color: {accent};
+        color: {on_dark_muted};
         font-weight: 600;
         margin-bottom: 6px;
-    }}
-    /* Option A: align first glyph with .brand-mark (bar + gap) when gutters match */
-    .lp-hero .lp-eyebrow {{
-        padding-left: var(--kri-brand-bar-offset);
-        box-sizing: border-box;
     }}
     /* Main sets color on stMain, hero must override for h1 + text */
     [data-testid="stMain"] .lp-hero h1.lp-headline,
     .lp-hero h1.lp-headline,
     .lp-hero .lp-headline {{
         font-size: clamp(24px, 3.6vw, 36px);
-        font-weight: 700;
-        color: #FFFFFF !important;
-        letter-spacing: -0.5px;
+        font-weight: 800;
+        color: {on_dark} !important;
+        letter-spacing: -0.3px;
         line-height: 1.2;
         margin: 0 0 10px 0;
         border: none !important;
@@ -588,7 +610,7 @@ def apply_streamlit_theme() -> None:
     }}
     .lp-hero-lead {{
         font-size: 15px;
-        color: rgba(255,255,255,0.92);
+        color: {on_dark};
         line-height: 1.5;
         margin: 0;
         max-width: 38rem;
@@ -596,7 +618,7 @@ def apply_streamlit_theme() -> None:
     }}
     .lp-hero-cta {{
         font-size: 13px;
-        color: rgba(255,255,255,0.78);
+        color: {on_dark_muted};
         line-height: 1.45;
         margin: 10px 0 0 0;
         max-width: 38rem;
@@ -609,8 +631,8 @@ def apply_streamlit_theme() -> None:
         gap: 0;
         background: {card};
         border: 1px solid {border};
-        border-top: 3px solid {accent};
-        border-radius: 0 0 4px 4px;
+        border-top: none;
+        border-radius: 0 0 2px 2px;
         margin-top: -1px;
         margin-bottom: 28px;
         overflow: hidden;
@@ -621,6 +643,7 @@ def apply_streamlit_theme() -> None:
     }}
     .lp-stat-cell:last-child {{ border-right: none; }}
     .lp-stat-label {{
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
@@ -632,7 +655,7 @@ def apply_streamlit_theme() -> None:
         font-family: var(--kri-font);
         font-variant-numeric: tabular-nums;
         font-size: 28px;
-        font-weight: 600;
+        font-weight: 700;
         color: {p};
         line-height: 1.1;
         letter-spacing: -0.5px;
@@ -648,6 +671,7 @@ def apply_streamlit_theme() -> None:
         margin-bottom: 22px;
     }}
     .lp-section-title {{
+        font-family: var(--kri-font-label);
         font-size: var(--kri-label-upper);
         text-transform: uppercase;
         letter-spacing: var(--kri-label-track);
@@ -658,7 +682,7 @@ def apply_streamlit_theme() -> None:
     .lp-card-light {{
         background: {card};
         border: 1px solid {border};
-        border-radius: 4px;
+        border-radius: 2px;
         padding: 22px 24px;
     }}
     .lp-body {{
@@ -678,6 +702,7 @@ def apply_streamlit_theme() -> None:
         max-width: min(100%, 68ch);
         text-align: left;
     }}
+    .lp-explain-card p.lp-body-secondary {{ margin-top: 10px; }}
 
     .lp-card-light.lp-visual {{
         padding: 12px 14px 10px !important;
@@ -706,7 +731,7 @@ def apply_streamlit_theme() -> None:
     .lp-weight-bar-wrap {{
         flex: 1;
         height: 6px;
-        background: {bg};
+        background: {COLORS["surface_muted"]};
         border-radius: 2px;
         overflow: hidden;
         border: 1px solid {border};
@@ -751,10 +776,9 @@ def apply_streamlit_theme() -> None:
         min-width: 0;
         background: {card};
         border: 1px solid {border};
-        border-radius: 4px;
+        border-radius: 2px;
         padding: 18px 18px 20px;
         position: relative;
-        border-left: 3px solid {accent};
     }}
     .lp-step-connector {{
         flex: 0 0 36px;
@@ -774,7 +798,7 @@ def apply_streamlit_theme() -> None:
     .lp-step-num {{
         font-family: var(--kri-font);
         font-variant-numeric: tabular-nums;
-        font-size: 11px;
+        font-size: 12px;
         color: {COLORS["accent_text"]};
         font-weight: 600;
         margin-bottom: 8px;
@@ -818,12 +842,8 @@ def apply_streamlit_theme() -> None:
         margin-bottom: 8px;
     }}
     .lp-nav-card {{
-        background: {card};
-        border: 1px solid {border};
-        border-radius: 4px;
-        padding: 20px 20px 18px;
-        border-left: 3px solid {accent};
-        min-height: 120px;
+        /* The bordered st.container around the card and its link draws the frame. */
+        padding: 0 0 6px 0;
     }}
     .lp-nav-card-head {{
         display: flex;
@@ -847,8 +867,8 @@ def apply_streamlit_theme() -> None:
     .lp-nav-icon {{
         width: 40px;
         height: 40px;
-        border-radius: 4px;
-        background: rgba(11,31,63,0.06);
+        border-radius: 2px;
+        background: {COLORS["surface_muted"]};
         display: flex;
         align-items: center;
         justify-content: center;
@@ -884,7 +904,7 @@ def apply_streamlit_theme() -> None:
         .lp-stat-strip {{ grid-template-columns: 1fr; }}
         .lp-stat-cell {{ border-right: none; border-bottom: 1px solid {border}; }}
         .lp-stat-cell:last-child {{ border-bottom: none; }}
-        .lp-hero {{ padding: var(--kri-hero-pad-top) 16px 16px; }}
+        .lp-hero {{ padding: 16px; }}
     }}
     /* ── Modernized components (app/ui) ------------------------------- */
     .card-header--plain {{
@@ -907,14 +927,16 @@ def apply_streamlit_theme() -> None:
         padding: 8px 0;
         font-variant-numeric: tabular-nums;
     }}
+    .kommun-summary > span {{ white-space: nowrap; }}
     .kommun-summary strong {{ color: {text_pri}; font-weight: 600; }}
     .kommun-summary .sep {{ color: {COLORS["border_strong"]}; }}
-    .kommun-summary .risk-pill {{ font-size: 12px; padding: 3px 10px; }}
+    .kommun-summary .risk-pill {{ font-size: 13px; padding: 3px 10px; }}
     /* Numbers in native metrics line up like a statement. */
     [data-testid="stMetricValue"], [data-testid="stMetricDelta"] {{
         font-variant-numeric: tabular-nums;
     }}
     [data-testid="stMetricLabel"] p {{
+        font-family: var(--kri-font-label) !important;
         font-size: 12px !important;
         font-weight: 600 !important;
         text-transform: uppercase;
@@ -922,16 +944,10 @@ def apply_streamlit_theme() -> None:
         color: {text_sec} !important;
     }}
     /* Landing nav card sits inside a bordered container: no second frame. */
-    [data-testid="stMain"] [data-testid="stVerticalBlockBorderWrapper"] .lp-nav-card {{
-        border: none;
-        padding: 0 0 6px 0;
-        min-height: 0;
-        background: transparent;
-    }}
-    /* Startsida entry points: first link primary (navy), second secondary (outlined). */
+    /* Startsida entry points: first link primary (ink), second secondary (outlined). */
     .st-key-lp_cta a[data-testid="stPageLink-NavLink"] {{
         border: 1px solid {p};
-        border-radius: 6px;
+        border-radius: 2px;
         padding: 8px 16px;
         background: {card};
     }}
@@ -952,10 +968,26 @@ def apply_streamlit_theme() -> None:
         margin-top: 14px;
         margin-bottom: 4px;
     }}
+    @media (max-width: 900px) {{
+        :root {{ --kri-sheet-pad: 24px; }}
+    }}
+    /* Phones: the sheet fills the screen, with room for the menu button on top. */
     @media (max-width: 640px) {{
+        [data-testid="stMain"] .block-container {{
+            width: 100%;
+            margin: 0;
+            border-radius: 0;
+            padding: 64px 16px 32px !important;
+        }}
+        .kommun-summary .sep {{ display: none; }}
         .page-header {{ flex-direction: column; align-items: flex-start; gap: 8px; }}
         .header-meta {{ text-align: left; }}
-        .page-title {{ font-size: 24px; overflow-wrap: break-word; hyphens: auto; }}
+        .page-header h1.page-title {{ font-size: 26px; overflow-wrap: break-word; hyphens: auto; }}
+        /* Tables scroll inside their own box, so the page never scrolls sideways. */
+        [data-testid="stMarkdownContainer"]:has(> .kri-table) {{ overflow-x: auto; }}
+        .kri-table thead th, .kri-table tbody td {{ padding-left: 5px; padding-right: 5px; }}
+        .kri-table thead th {{ letter-spacing: 0; }}
+        .kri-table .risk-pill {{ padding-left: 6px; padding-right: 6px; }}
     }}
 
     @media (prefers-reduced-motion: reduce) {{
@@ -968,8 +1000,8 @@ def apply_streamlit_theme() -> None:
     st.markdown(css, unsafe_allow_html=True)
 
 
-# Charts render inside iframes, so they use a font stack rather than the CSS variable.
-ECHARTS_FONT = "'Source Sans 3', 'Source Sans Pro', -apple-system, 'Segoe UI', sans-serif"
+# Charts draw on a canvas, which cannot read the CSS variable, so they get the stack itself.
+ECHARTS_FONT = "Archivo, -apple-system, 'Segoe UI', sans-serif"
 
 
 def get_tooltip_style() -> dict[str, Any]:
@@ -985,7 +1017,7 @@ def get_tooltip_style() -> dict[str, Any]:
             "fontFamily": ECHARTS_FONT,
             "fontSize": 13,
         },
-        "extraCssText": "box-shadow: 0 4px 16px rgba(0,0,0,0.10); border-radius: 6px;",
+        "extraCssText": "box-shadow: 0 4px 16px rgba(0,0,0,0.10); border-radius: 2px;",
         "axisPointer": {
             "type": "line",
             "lineStyle": {"color": COLORS["accent"], "width": 1, "type": "dashed"},
@@ -1052,7 +1084,7 @@ def render_landing_hero(
     lead: str,
     cta: str,
 ) -> str:
-    """Dark navy hero block for the home page."""
+    """Dark hero block for the home page."""
     cta_html = ""
     if cta.strip():
         cta_html = f'<p class="lp-hero-cta">{cta}</p>'

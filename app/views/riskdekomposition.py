@@ -31,7 +31,7 @@ from src.risk_scale import RiskScale
 INDICATORS = [
     ("debt", "contribution_debt", "z_debt", "Skuld per capita", "Skuld"),
     ("unemployment", "contribution_unemployment", "z_unemployment",
-     SWEDISH_LABELS["unemployment"], SWEDISH_LABELS["unemployment"]),
+     SWEDISH_LABELS["unemployment"], SWEDISH_LABELS["unemployment"].replace(" ", "\n")),
     ("dependency_ratio", "contribution_dependency", "z_dependency", "Försörjningskvot", "Försörjning"),
     ("population_growth", "contribution_population", "z_population", "Befolkningstillväxt", "Befolkning"),
     ("tax_base", "contribution_tax_base", "z_tax_base", "Skattekraft", "Skattekraft"),
@@ -103,8 +103,8 @@ with st.container(border=True):
         "Riskbidrag per faktor",
         f"Bidragen summeras till KRI {fmt_decimal(sel_row['kri_score'], 2)}",
         help_md=(
-            "Varje stapel är indikatorns vikt gånger kommunens z-poäng. **Rött** drar upp risken, "
-            "**grönt** drar ned den, och de fem bidragen summeras exakt till kommunens KRI. "
+            "Varje stapel är indikatorns vikt gånger kommunens z-poäng. **Orange** drar upp risken, "
+            "**blått** drar ned den, och de fem bidragen summeras exakt till kommunens KRI. "
             "Radardiagrammet visar de underliggande z-poängen jämfört med rikssnittet: utåt = "
             "högre risk på den indikatorn."
         ),

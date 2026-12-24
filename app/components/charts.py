@@ -21,7 +21,7 @@ from app.styles.theme import (
     get_echarts_base_options,
     get_tooltip_style,
 )
-from src.config import COLORS, INDICATOR_COLORS
+from src.config import COLORS, CONTRIBUTION_SCALES, INDICATOR_COLORS
 from src.risk_scale import RiskScale
 
 # ---------------------------------------------------------------------------
@@ -121,16 +121,12 @@ def build_distribution_histogram(
     categories = [f"{edges[i]:.2f}" for i in range(n_bins)]
     bar_data: list[dict[str, Any]] = []
     for i in range(n_bins):
-        center = edges[i] + step / 2
-        bar_data.append(
-            {
-                "value": counts[i],
-                "itemStyle": {
-                    "color": _bin_color(center, scale),
-                    "borderRadius": [2, 2, 0, 0],
-                },
-            }
-        )
+        color = _bin_color(edges[i] + step / 2, scale)
+        item_style: dict[str, Any] = {"color": color, "borderRadius": [2, 2, 0, 0]}
+        if color == COLORS["medium_risk"]:
+            # The sand fill is too light on white to stand without an outline.
+            item_style.update(borderColor=COLORS["medium_risk_text"], borderWidth=1)
+        bar_data.append({"value": counts[i], "itemStyle": item_style})
 
     median_idx = 0
     if median <= lo:
@@ -157,8 +153,8 @@ def build_distribution_histogram(
             f"var tot={int(total)};"
             "var pct=tot?f(n/tot*100,1):'0';"
             f"var z=lo<{scale.low:.4f}?'Låg risk':lo>{scale.high:.4f}?'Hög risk':'Medel risk';"
-            f"var c=lo<{scale.low:.4f}?'{COLORS['low_risk']}':"
-            f"lo>{scale.high:.4f}?'{COLORS['high_risk']}':'{COLORS['medium_risk_text']}';"
+            f"var c=lo<{scale.low:.4f}?'{COLORS['low_risk_text']}':"
+            f"lo>{scale.high:.4f}?'{COLORS['high_risk_text']}':'{COLORS['medium_risk_text']}';"
             "return '<b>KRI '+f(lo,2)+' - '+f(hi,2)+'</b><br/>'"
             "+'<span style=\"color:'+c+';font-weight:600\">'+z+'</span><br/>'"
             "+'Antal: <b>'+n+'</b> av '+tot+' ('+pct+'\\u202f%)';}"
@@ -227,7 +223,7 @@ def build_distribution_histogram(
 
 
 def _sign_color(v: float) -> str:
-    """Contribution colour by sign: adds risk = red, reduces risk = green, ~0 = grey."""
+    """Contribution colour by sign: adds risk = orange, reduces risk = blue, ~0 = grey."""
     if v > 0.01:
         return COLORS["high_risk"]
     if v < -0.01:
@@ -239,23 +235,27 @@ def build_horizontal_contribution_bar(contributions: dict[str, float]) -> dict[s
     """Horizontal bars for one municipality's KRI contributions (Swedish labels).
 
     Colour encodes the sign (does the factor raise or lower risk?), and every bar
-    carries its signed value so the meaning never depends on colour alone.
+    carries its signed value so the meaning never depends on colour alone. The axis
+    is symmetric around zero and steps through ``CONTRIBUTION_SCALES``, like the
+    fact card on the map, so bars stay comparable when the kommun changes.
     """
     sorted_items = sorted(contributions.items(), key=lambda x: x[1], reverse=True)
     cats = [k for k, _ in sorted_items]
     vals = [v for _, v in sorted_items]
+    largest = max((abs(v) for v in vals), default=0.0)
+    extent = next((s for s in CONTRIBUTION_SCALES if largest <= s), largest)
 
     series_data: list[dict[str, Any]] = [
         {
             "value": v,
-            "itemStyle": {"color": _sign_color(v), "borderRadius": [0, 2, 2, 0]},
+            "itemStyle": {"color": _sign_color(v), "borderRadius": [0, 2, 2, 0] if v >= 0 else [2, 0, 0, 2]},
             "label": {"position": "right" if v >= 0 else "left"},
         }
         for v in vals
     ]
 
     base = copy.deepcopy(get_echarts_base_options())
-    base["grid"] = {"left": 150, "right": 70, "top": 30, "bottom": 50, "containLabel": True}
+    base["grid"] = {"left": 8, "right": 24, "top": 16, "bottom": 40, "containLabel": True}
     base["tooltip"] = {
         **get_tooltip_style(),
         "trigger": "axis",
@@ -266,7 +266,7 @@ def build_horizontal_contribution_bar(contributions: dict[str, float]) -> dict[s
             "var x=p[0],d=x.data;"
             "var v=(d&&typeof d==='object'&&'value' in d)?d.value:(typeof x.value==='number'?x.value:0);"
             "var dir=v>0.01?'\\u25b2 \\u00d6kar risk':v<-0.01?'\\u25bc Minskar risk':'Neutral';"
-            f"var dc=v>0.01?'{COLORS['high_risk']}':v<-0.01?'{COLORS['low_risk']}':'{_MUTED}';"
+            f"var dc=v>0.01?'{COLORS['high_risk_text']}':v<-0.01?'{COLORS['low_risk_text']}':'{_MUTED}';"
             "return '<b>'+x.name+'</b><br/>'"
             "+'Bidrag: <b>'+s(v,3)+' po\\u00e4ng</b><br/>'"
             "+'<span style=\"color:'+dc+'\">'+dir+'</span>';}"
@@ -275,6 +275,9 @@ def build_horizontal_contribution_bar(contributions: dict[str, float]) -> dict[s
     base["xAxis"] = {
         **get_axis_style("value"),
         "type": "value",
+        "min": -extent,
+        "max": extent,
+        "interval": extent / 2,
         "name": "Bidrag till KRI",
         "nameLocation": "middle",
         "nameGap": 28,
@@ -299,6 +302,14 @@ def build_horizontal_contribution_bar(contributions: dict[str, float]) -> dict[s
                 "fontSize": 11,
                 "color": _TXT,
                 "formatter": _js("function(p){" + _JS_FMT + "return s(p.value,2);}"),
+            },
+            "markLine": {
+                "silent": True,
+                "symbol": "none",
+                "animation": False,
+                "label": {"show": False},
+                "lineStyle": {"color": _TXT, "type": "solid", "width": 1},
+                "data": [{"xAxis": 0}],
             },
         }
     ]
@@ -335,7 +346,7 @@ def build_radar(
             "var o='<b>'+nm+'</b><br/>';"
             "for(var i=0;i<ind.length;i++){"
             "var val=typeof v[i]==='number'?v[i]:0;"
-            f"var c=val>0.5?'{COLORS['high_risk']}':val<-0.5?'{COLORS['low_risk']}':'{COLORS['medium_risk_text']}';"
+            f"var c=val>0.5?'{COLORS['high_risk_text']}':val<-0.5?'{COLORS['low_risk_text']}':'{COLORS['medium_risk_text']}';"
             f"if(nm==='Rikssnitt')c='{_MUTED}';"
             f"o+='<span style=\"color:{_MUTED}\">'+ind[i]+'</span> '"
             "+'<b style=\"color:'+c+'\">'+s(val,2)+'</b><br/>';}"
@@ -365,8 +376,8 @@ def build_radar(
                 {
                     "value": national_avg,
                     "name": "Rikssnitt",
-                    "itemStyle": {"color": COLORS["accent"]},
-                    "lineStyle": {"color": COLORS["accent"], "width": 2, "type": "dashed"},
+                    "itemStyle": {"color": COLORS["text_tertiary"]},
+                    "lineStyle": {"color": COLORS["text_tertiary"], "width": 2, "type": "dashed"},
                     "areaStyle": {"opacity": 0},
                 },
             ],
@@ -408,8 +419,8 @@ def build_line_trend(
             "var v=typeof p[i].value==='number'?p[i].value:null;"
             "if(v===null||isNaN(v))continue;"
             f"var z=v<{scale.low:.4f}?'L\\u00e5g':v>{scale.high:.4f}?'H\\u00f6g':'Medel';"
-            f"var c=v<{scale.low:.4f}?'{COLORS['low_risk']}':"
-            f"v>{scale.high:.4f}?'{COLORS['high_risk']}':'{COLORS['medium_risk_text']}';"
+            f"var c=v<{scale.low:.4f}?'{COLORS['low_risk_text']}':"
+            f"v>{scale.high:.4f}?'{COLORS['high_risk_text']}':'{COLORS['medium_risk_text']}';"
             "o+='<span style=\"color:'+p[i].color+'\">\\u25cf</span> '"
             "+p[i].seriesName+': <b>'+f(v,2)+'</b> '"
             "+'<span style=\"color:'+c+';font-size:11px\">('+z+')</span><br/>';}"
@@ -440,14 +451,9 @@ def build_line_trend(
         "nameTextStyle": {"color": _MUTED, "fontSize": 11},
     }
     base["yAxis"]["axisLabel"] = {**base["yAxis"]["axisLabel"], "formatter": _axis_number_formatter()}
-    _TREND_PALETTE = [
-        COLORS["primary"],
-        INDICATOR_COLORS["debt"],
-        INDICATOR_COLORS["unemployment"],
-        INDICATOR_COLORS["dependency_ratio"],
-        INDICATOR_COLORS["tax_base"],
-        COLORS["secondary"],
-    ]
+    # One kommun is drawn in ink; several need hues that hold apart from each other.
+    n_kommuner = sum(name != "Rikssnitt" for name in series_dict)
+    palette = [COLORS["primary"]] if n_kommuner == 1 else [INDICATOR_COLORS[i] for i in INDICATOR_ORDER]
     series_list: list[dict[str, Any]] = []
     color_idx = 0
     for name, vals in series_dict.items():
@@ -455,7 +461,7 @@ def build_line_trend(
         if is_ref:
             line_color = COLORS["text_tertiary"]
         else:
-            line_color = _TREND_PALETTE[color_idx % len(_TREND_PALETTE)]
+            line_color = palette[color_idx % len(palette)]
             color_idx += 1
         series_list.append(
             {

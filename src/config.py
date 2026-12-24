@@ -133,60 +133,84 @@ VARIABLE_DIRECTION = {
 # DESIGN CONSTANTS (Colors)
 # =============================================================================
 
-# Design tokens aligned with banking/insurance standard
+# Design tokens. Chrome is monochrome (ink, slate, white) so that colour is left
+# for the data: blue, sand and orange mean risk class and nothing else.
+# Contrast and colour vision separation are checked in tests/test_design_tokens.py.
 COLORS = {
-    "primary": "#0B1F3F",
-    "primary_light": "#1B2A4A",
-    "secondary": "#4A6FA5",
-    "accent": "#C4A35A",
-    "low_risk": "#2E7D5B",
-    "medium_risk": "#D4A03C",
-    "high_risk": "#B94A48",
-    "bg": "#F7F8FA",
+    "primary": "#172033",         # ink: headings, buttons, the selected kommun
+    "primary_light": "#2B3650",
+    "secondary": "#475066",
+    "accent": "#8792A2",          # steel: neutral hairlines and arrows, never data or text
+    # Risk class fills. Readable as areas on slate and on white, not as text.
+    "low_risk": "#4F8CC9",
+    "medium_risk": "#B9AE8E",
+    "high_risk": "#D9603A",
+    "bg": "#FFFFFF",              # the sheet the content sits on; around it is "slate"
     "card_bg": "#FFFFFF",
-    "text_primary": "#1A1A2E",
-    "text_secondary": "#6B7280",
-    "text_tertiary": "#6E7581",   # was #9CA3AF (2.5:1); now 4.6:1 on white
-    "border": "#E3E6EB",          # was #EEF0F3; visible card borders
+    "text_primary": "#172033",
+    "text_secondary": "#475066",
+    "text_tertiary": "#5B6272",
+    "border": "#E3E6EB",
     "grid": "#E5E7EB",
-    "hover": "#F9FAFB",
+    "hover": "#F7F8FA",
     # Added by the UX modernization (existing keys are never removed or renamed)
-    "primary_hover": "#16305C",
-    "accent_text": "#8A6A1F",      # gold-toned text on light surfaces (5.05:1)
+    "primary_hover": "#2B3650",
+    "accent_text": "#5B6272",     # eyebrows and section labels on white
     "surface_muted": "#F1F3F6",
     "border_strong": "#C9CFD8",
-    "medium_risk_text": "#8F5F0A",  # Medel text and badges (5.51:1); medium_risk is fill only
+    # Risk class as text on white
+    "low_risk_text": "#1F5B87",
+    "medium_risk_text": "#6B6242",
+    "high_risk_text": "#9A3A22",
+    # Risk class badges: solid fill, white text
+    "low_risk_badge": "#2C6FA3",
+    "medium_risk_badge": "#6B6242",
+    "high_risk_badge": "#B4472C",
+    # Dark surfaces: the page around the sheets, the sidebar, panels on the map
+    "slate": "#262C34",
+    "sidebar": "#1D222A",
+    "panel": "#323943",
+    "panel_border": "#59616D",
+    "on_slate": "#FFFFFF",
+    "on_slate_muted": "#C9D0DA",
 }
 
 # Categorical palette for the five indicators. Deliberately avoids the risk
-# colours (green/amber/red), which mean risk class and nothing else. Lightness
-# varies as well as hue, so every pair stays apart (CIE76 ΔE >= 19) under
-# simulated deuteranopia, protanopia and tritanopia, and every colour has at
-# least 3:1 contrast on white (WCAG 1.4.11). See docs/ux-modernization-log.md.
+# colours (blue/sand/orange), which mean risk class and nothing else. Lightness
+# varies as well as hue, so every pair stays apart (CIE76 ΔE >= 24) under
+# simulated deuteranopia, protanopia and tritanopia, every colour stays apart
+# from the class fills (ΔE >= 20), and every colour has at least 3:1 contrast
+# on white (WCAG 1.4.11).
 INDICATOR_COLORS = {
-    "debt": "#1F4E8C",
-    "unemployment": "#9A78D6",
-    "dependency_ratio": "#2C8F89",
-    "population_growth": "#333B47",
-    "tax_base": "#A8792A",
+    "debt": "#182479",
+    "unemployment": "#9C7094",
+    "dependency_ratio": "#516B4F",
+    "population_growth": "#741857",
+    "tax_base": "#3C300D",
 }
 
-SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "2xl": 32, "3xl": 48}
-RADIUS = {"card": 6, "pill": 4}
+# Contribution bars (fact card and Riskdekomposition) share one scale, zero in the
+# middle. The first step fits nearly every kommun and year; a kommun with a larger
+# contribution gets the second step, printed beside the chart, so no bar is cut off.
+CONTRIBUTION_SCALES = (0.8, 1.8)
 
+SPACING = {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "2xl": 32, "3xl": 48}
+RADIUS = {"card": 2, "pill": 2}
+
+# Continuous KRI scale for the Riksöversikt map: blue (Låg) over sand to orange (Hög).
 DIVERGING_SCALE = [
-    "#2E7D5B",
-    "#A8C4A4",
-    "#E5E7EB",
-    "#E8BE7C",
-    "#D4A03C",
-    "#B94A48",
+    "#1F5B87",
+    "#9CBDDA",
+    "#D8CDB0",
+    "#E8B79A",
+    "#D9603A",
+    "#9A3A22",
 ]
 
 RISK_CLASS_COLORS = {
-    "Låg": "#2E7D5B",
-    "Medel": "#D4A03C",
-    "Hög": "#B94A48",
+    "Låg": COLORS["low_risk"],
+    "Medel": COLORS["medium_risk"],
+    "Hög": COLORS["high_risk"],
 }
 
 # =============================================================================
@@ -213,7 +237,7 @@ MAP_TILES = {
 # =============================================================================
 
 TYPOGRAPHY = {
-    "font_family": "Source Sans Pro",
+    "font_family": "Archivo",
     "h1_size": "28px",
     "h2_size": "22px",
     "body_size": "16px",

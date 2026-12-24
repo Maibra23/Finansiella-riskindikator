@@ -98,14 +98,15 @@ st.dataframe(
     sources_df,
     width="stretch",
     hide_index=True,
+    row_height=72,  # high enough for Streamlit to wrap long names, so every column fits
     column_config={
-        "Variabel": st.column_config.TextColumn("Variabel", width="medium"),
-        "Kolumnnamn": st.column_config.TextColumn("Kolumnnamn", width="medium"),
-        "Vikt": st.column_config.TextColumn("Vikt", width="small"),
-        "Källsystem": st.column_config.TextColumn("Källsystem", width="large"),
-        "Serie": st.column_config.TextColumn("Serie", width="large"),
-        "Täckning": st.column_config.TextColumn("Täckning", width="medium"),
-        "Källa": st.column_config.LinkColumn("Källa", display_text="Öppna", width="small"),
+        "Variabel": st.column_config.TextColumn("Variabel", width=190),
+        "Kolumnnamn": st.column_config.TextColumn("Kolumnnamn", width=145),
+        "Vikt": st.column_config.TextColumn("Vikt", width=55),
+        "Källsystem": st.column_config.TextColumn("Källsystem", width=165),
+        "Serie": st.column_config.TextColumn("Serie", width=195),
+        "Täckning": st.column_config.TextColumn("Täckning", width=165),
+        "Källa": st.column_config.LinkColumn("Källa", display_text="Öppna", width=75),
     },
 )
 

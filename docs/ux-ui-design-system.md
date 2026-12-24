@@ -1,7 +1,7 @@
 # KRI Kontrollpanel, UX/UI design system
 
-How the dashboard is built and styled after the 2026-11 modernization
-(`UX_UI_MODERNIZATION_PLAN.md`). This is the reference for changing the UI:
+How the dashboard is built and styled: the structure from the 2026-11
+modernization (`UX_UI_MODERNIZATION_PLAN.md`) with the Riskatlas look of v1.0.0. This is the reference for changing the UI:
 where each thing lives, which token to use, and which rule a new component must
 follow.
 
@@ -15,9 +15,11 @@ follow.
 | Data access (cached) | `app/data.py` |
 | Charts (ECharts option builders) | `app/components/charts.py` |
 | Map (Folium) | `app/components/sweden_choropleth.py` |
+| Start page map (Riskatlas) | `app/components/riskatlas/` (Python, HTML, CSS, JS, outlines) and `app/styles/atlas_css.py` |
 | Landing visuals | `app/components/landing_visuals.py` |
 | Remaining CSS, landing HTML helpers, ECharts base | `app/styles/theme.py` |
 | Native theme | `.streamlit/config.toml` |
+| Fonts (Archivo, Archivo Narrow, OFL) | `app/static/fonts/` |
 | Tokens and labels | `src/config.py` (`COLORS`, `INDICATOR_COLORS`, `SPACING`, `RADIUS`, `SWEDISH_LABELS`) |
 
 ---
@@ -25,11 +27,11 @@ follow.
 ## 1. Positioning and principles
 
 A statistical publication, made interactive: numbers with provenance for
-municipal finance officers, analysts, journalists and researchers. The navy and
-gold identity is kept and refined.
+municipal finance officers, analysts, journalists and researchers. White
+sheets on a slate ground: the ground belongs to the map, the sheets to the numbers.
 
 1. **Numbers first, decoration last.** No gradients, no tag chips, no hover lift on static content.
-2. **One meaning per colour.** Green, amber and red mean risk class and nothing else. Indicators have their own palette. Navy is structure, gold is brand and selection.
+2. **One meaning per colour.** Blue, sand and orange mean Låg, Medel and Hög, and a change toward lower or higher risk. Indicators have their own palette. Ink and slate are structure and selection.
 3. **Say it, don't only colour it.** Every coloured state also has text, a sign or an icon.
 4. **Provenance at the point of use.** Each card explains itself in an "Om" popover in its header.
 5. **Same control, same place.** The year lives in the sidebar; a page-specific filter lives at the top of its page.
@@ -68,10 +70,11 @@ Brand block → sections ÖVERSIKT / KOMMUN / METOD with `st.page_link(Page)` �
 2010 - 2024 · KRI v1.0").
 
 The sidebar uses Streamlit's own collapse and expand controls (the expand button
-is restyled navy so it is visible on the light page). Width is set natively with
+is restyled in ink so it is visible on the slate page). Width is set natively with
 `set_page_config(initial_sidebar_state=260)`, which is "auto": expanded on
 desktop, collapsed on phones. Never force the width in CSS; that breaks
-collapsing.
+collapsing. Startsida is full bleed and hides the sidebar in CSS; it still runs
+there, because it owns the year.
 
 ### 2.3 Shared state
 
@@ -80,7 +83,8 @@ collapsing.
 | `ar` | sidebar year pills | router | `required=True`, `bind="query-params"`: the URL carries `?ar=2015`, so views are shareable |
 | `selected_year` | router (from `ar`) | every view | always an `int` |
 | `selected_risks` | Riksöversikt filter (`rv_risk_filter`, `persist_state="session"`) | Riksöversikt | empty list = all |
-| `selected_municipality` | Kommunanalys and Riskdekomposition selectors | both | shared in both directions |
+| `selected_municipality` | Kommunanalys and Riskdekomposition selectors, Riskatlas | both pages | shared in both directions; pinning a municipality on the map sets it too |
+| `atlas_pinned` | Startsida | Riskatlas | municipality name locked on the map; empty when the card is closed |
 | `kri_df` | router | legacy readers | kept for backward compatibility |
 
 ### 2.4 Page header and footer
@@ -91,6 +95,25 @@ renders the page's only `h1`. Eyebrows come from a fixed set: "Översikt",
 
 `render_footer(first_year, last_year)` closes every page with the source line.
 
+### 2.5 Riskatlas (Startsida)
+
+A `st.components.v2` component without an iframe. All years are sent once, so the
+year slider recolours the map in the browser. Python hears about three events: the
+year when the slider is released (`ar`), the municipality that is pinned
+(`kommun`) and the button that opens Kommunanalys (`oppna`).
+
+- The fact card shows class, rank with interval, the five contributions on a fixed
+  scale (`CONTRIBUTION_SCALES`), the raw values and, when one exists, a
+  municipality with nearly the same debt in the opposite class.
+- The map is a pointer shortcut. The search field (Ctrl K) reaches every
+  municipality by keyboard, and the slider takes arrow keys.
+- Up to 900 px the map, the slider and the card stack, and choosing a municipality
+  scrolls its card into view.
+- `atlas.css` holds no colours. It reads variables that `riskatlas/__init__.py`
+  fills from `COLORS`.
+- The component lives in a shadow DOM: Playwright locators reach into it,
+  `document.querySelector` does not.
+
 ---
 
 ## 3. Tokens
@@ -99,55 +122,70 @@ renders the page's only `h1`. Eyebrows come from a fixed set: "Översikt",
 
 | Token | Value | Use | Contrast on white |
 |---|---|---|---|
-| `primary` | `#0B1F3F` | sidebar, headings, primary buttons | 16.2 |
-| `primary_hover` | `#16305C` | hover on primary surfaces | |
-| `secondary` | `#4A6FA5` | focus ring, supporting blue | 5.0 |
-| `accent` | `#C4A35A` | decorative and selection only (gold bar, selected year on navy) | non-text |
-| `accent_text` | `#8A6A1F` | gold-toned text on light surfaces (eyebrows) | 5.05 |
-| `bg` / `card_bg` / `surface_muted` | `#F7F8FA` / `#FFFFFF` / `#F1F3F6` | surfaces | |
-| `border` / `border_strong` | `#E3E6EB` / `#C9CFD8` | card borders / control borders | |
-| `text_primary` / `text_secondary` / `text_tertiary` | `#1A1A2E` / `#6B7280` / `#6E7581` | text | 17.1 / 4.8 / 4.6 |
-| `low_risk` / `high_risk` | `#2E7D5B` / `#B94A48` | Låg / Hög, fill and text | 5.0 / 5.1 |
-| `medium_risk` | `#D4A03C` | Medel **fill only** | non-text |
-| `medium_risk_text` | `#8F5F0A` | Medel text and badges | 5.5 |
+| `primary` / `text_primary` | `#172033` | ink: headings, body, primary buttons, focus ring | 16.3 |
+| `primary_hover` | `#2B3650` | hover on ink surfaces | 12.0 |
+| `secondary` / `text_secondary` | `#475066` | supporting text, captions | 8.1 |
+| `text_tertiary` / `accent_text` | `#5B6272` | eyebrows, micro labels | 6.1 |
+| `accent` | `#8792A2` | rules and markers; text only on dark | non-text |
+| `bg` / `card_bg` / `surface_muted` / `hover` | `#FFFFFF` / `#FFFFFF` / `#F1F3F6` / `#F7F8FA` | surfaces | |
+| `border` / `border_strong` / `grid` | `#E3E6EB` / `#C9CFD8` / `#E5E7EB` | card borders / control borders / chart grid | |
+| `slate` / `sidebar` / `panel` / `panel_border` | `#262C34` / `#1D222A` / `#323943` / `#59616D` | page ground, sidebar, controls on dark | |
+| `on_slate` / `on_slate_muted` | `#FFFFFF` / `#C9D0DA` | text on dark (14.1 / 9.1 on slate) | |
+
+Each risk class has three tokens, because one value cannot be bright on slate and
+readable as text on white:
+
+| Class | Fill: maps, charts | Text on white | Badge, white text on top |
+|---|---|---|---|
+| Låg (`low_risk*`) | `#4F8CC9` | `_text` `#1F5B87` (7.2) | `_badge` `#2C6FA3` (5.4) |
+| Medel (`medium_risk*`) | `#B9AE8E` | `_text` `#6B6242` (6.1) | `_badge` `#6B6242` (6.1) |
+| Hög (`high_risk*`) | `#D9603A` | `_text` `#9A3A22` (7.0) | `_badge` `#B4472C` (5.4) |
+
+The fills have at least 3:1 on slate. The sand fill is only 2.2:1 on white, so
+Medel histogram bars there carry an outline. The Folium map on Riksöversikt uses the
+continuous `DIVERGING_SCALE` in the same three hues.
 
 Existing keys are never removed or renamed (`report_gen` and tests read them).
-No raw hex in views or components: use the tokens.
+No raw hex in pages, components or the PDF report: use the tokens.
+`tests/test_design_tokens.py` checks this, the contrasts and that
+`.streamlit/config.toml` mirrors the values.
 
 ### 3.2 Indicator palette (`INDICATOR_COLORS`)
 
 | Indicator | Colour |
 |---|---|
-| Skuld per capita (`debt`) | `#1F4E8C` |
-| Öppet arbetslösa (`unemployment`) | `#9A78D6` |
-| Försörjningskvot (`dependency_ratio`) | `#2C8F89` |
-| Befolkningstillväxt (`population_growth`) | `#333B47` |
-| Skattekraft (`tax_base`) | `#A8792A` |
+| Skuld per capita (`debt`) | `#182479` |
+| Öppet arbetslösa (`unemployment`) | `#9C7094` |
+| Försörjningskvot (`dependency_ratio`) | `#516B4F` |
+| Befolkningstillväxt (`population_growth`) | `#741857` |
+| Skattekraft (`tax_base`) | `#3C300D` |
 
-Chosen so every pair stays apart (CIE76 ΔE ≥ 19.6) under simulated deuteranopia,
-protanopia and tritanopia, and every colour has at least 3:1 contrast on white.
-Rerun the check in `docs/ux-modernization-log.md` before changing a value.
+Chosen so every pair, and every indicator against every risk class, stays apart
+(CIE76 ΔE ≥ 19) under simulated deuteranopia, protanopia and tritanopia, and every
+colour has at least 3:1 contrast on white. `tests/test_design_tokens.py` runs the
+check.
 
 ### 3.3 Typography
 
-Streamlit's bundled Source Sans 3; no external font request. Numbers use the
+Archivo, with Archivo Narrow for micro labels. Both are served by the app itself
+(`app/static/fonts/`, OFL); no external font request. Numbers use the
 same sans with `font-variant-numeric: tabular-nums`. Monospace only for code
 on Källor.
 
 | Role | Size / weight |
 |---|---|
-| Page title (h1) | 28 / 700 (24 below 640 px) |
+| Page title (h1) | 34 / 800 (26 below 640 px) |
 | Card title | 15 / 700 |
 | Body | 15 / 400 |
 | Caption, help | 13 / 400, `text_secondary` |
-| Micro label (KPI label, table header, eyebrow) | 11-12 / 600, uppercase |
-| KPI value | `metricValueFontSize` 1.75rem / 600 |
+| Micro label (KPI label, table header, eyebrow) | 12 / 600, Archivo Narrow, uppercase |
+| KPI value | `metricValueFontSize` 1.75rem / 700 |
 
 ### 3.4 Spacing, radius, focus
 
-`SPACING` 4 · 8 · 12 · 16 · 24 · 32 · 48 px. `RADIUS` 6 px cards and inputs
-(`baseRadius`), 4 px pills. Cards have a 1 px border and no shadow. Every
-focusable element shows a 2 px `secondary` outline with 2 px offset.
+`SPACING` 4 · 8 · 12 · 16 · 24 · 32 · 48 px. `RADIUS` 2 px everywhere
+(`baseRadius`). Cards have a 1 px border and no shadow. Every
+focusable element shows a 2 px ink outline with 2 px offset, white on dark surfaces.
 
 ---
 
@@ -159,8 +197,8 @@ A bordered `st.metric`. **Delta rule, product-wide:**
 
 - the arrow shows the sign of the change (▲ increase, ▼ decrease);
 - the colour shows desirability: `better_when="lower"` (KRI, skuld, arbetslöshet,
-  försörjningskvot, högriskantal) → red on increase; `"higher"` (skattekraft,
-  befolkning, **rang**, because rang 1 is the most vulnerable) → green on increase;
+  försörjningskvot, högriskantal) → orange on increase; `"higher"` (skattekraft,
+  befolkning, **rang**, because rang 1 is the most vulnerable) → blue on increase;
 - `delta=None` (no previous year) and "Oförändrat" show grey without an arrow;
 - `period_label` says what is compared ("mot 2023", "mot 2023, samma urval");
 - delta text carries its unit: `+0,05`, `-2 platser`, `-42 kr`, `+0,5 p.e.`, `+13,2 %`.
@@ -175,8 +213,8 @@ explanation that used to sit in a stack of expanders.
 
 ### 4.3 `risk_badge(risk_class)` and `render_kommun_summary(row, sens_row, n_total)`
 
-Badge: tinted background, dark risk-coloured text, the words "Hög risk" /
-"Medel risk" / "Låg risk". Never white text on amber. The summary line is
+Badge: solid `_badge` fill, white text, the words "Hög risk" / "Medel risk" /
+"Låg risk". Never white text on the map fills. The summary line is
 `badge · KRI 1,07 · Rang 6 av 290 · Osäkerhet 3 - 9` (uncertainty only when
 the sensitivity layer exists).
 
@@ -185,14 +223,16 @@ the sensitivity layer exists).
 Top 15 on Riksöversikt: HTML `.kri-table` with risk badges. Data tables:
 `st.dataframe` with a pandas Styler for Swedish formats and best/worst tints,
 `column_config` for help and pinning, `alt` text for screen readers, and a
-caption legend ("Rött = sämsta värdet i kolumnen, grönt = bästa").
+caption legend ("Orange = sämsta värdet i kolumnen, blått = bästa").
 
 ### 4.5 Exports
 
 `st.download_button(on_click="ignore")`, so a download never reruns the page.
 The PDF passes a callable (`lambda: cached_pdf(year)`): it is generated on
 click, once per year per server (`app/data.cached_pdf`). CSV keeps Swedish Excel
-conventions: `;` separator, `,` decimal, UTF-8 with BOM.
+conventions: `;` separator, `,` decimal, UTF-8 with BOM. The PDF takes its colours
+from `COLORS`, so a class looks the same in the report as in the app. It has a cover
+and one page per chapter; `tests/test_report.py` guards the page count.
 
 ### 4.6 States
 
@@ -224,7 +264,8 @@ conventions: `;` separator, `,` decimal, UTF-8 with BOM.
 - Risk zones always come from `RiskScale` built on the **unfiltered** year
   (`for_year`) or the whole period (`pooled`), so chart colours match `risk_class`.
 - Annual lines are straight (`smooth: False`): smoothing would imply values between years.
-- Contribution bars: colour by sign (red raises risk, green lowers it) plus a signed value label.
+- Contribution bars: colour by sign (orange raises risk, blue lowers it), an ink zero line, a fixed
+  scale (`CONTRIBUTION_SCALES`) so municipalities are comparable, and a signed value label.
 - Comparison bars: `INDICATOR_COLORS`, the same colour for an indicator everywhere.
 - Histogram tooltip denominators are the number of kommuner actually plotted.
 
@@ -250,7 +291,9 @@ not of the labour force.
 |---|---|
 | `tests/test_app_smoke.py` | every page renders through the router; sidebar on every page; year persists across pages and via `?ar=`; kommun selection shared; KPI delta signs; empty filter; missing sensitivity layer |
 | `tests/test_components.py` | delta rule, chart conventions (aria, no smoothing, sign colours, indicator palette, denominators), map filter keeps the scale |
+| `tests/test_design_tokens.py` | contrast, colour vision, theme file mirrors the tokens, no hex in pages or the PDF, contribution scale covers the data |
 | `tests/test_formatting.py` | every formatter incl. signed zero, NaN, numpy scalars |
 | `scripts/verify_swedish_ui.py` | Swedish-only UI copy |
 
-Browser checks (Playwright via Edge) are recorded in `docs/ux-modernization-log.md`.
+CI (`.github/workflows/ci.yml`) runs pytest and the copy check on every push and pull
+request. Browser checks (Playwright via Edge) are recorded in `docs/ux-modernization-log.md`.

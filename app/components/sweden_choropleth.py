@@ -1,7 +1,7 @@
 """
 Sweden municipality choropleth map using Folium + GeoJSON.
 
-Each kommunpolygon is filled by KRI colour using the same diverging green->yellow->red
+Each kommunpolygon is filled by KRI colour using the same diverging blue->sand->orange
 scale as the rest of the dashboard.  Requires folium and streamlit-folium.
 """
 
@@ -14,6 +14,7 @@ import branca.colormap as cm
 import folium
 import pandas as pd
 import streamlit as st
+from branca.element import MacroElement, Template
 from streamlit_folium import st_folium
 
 from app.formatting import fmt_count_of, fmt_decimal, fmt_int, fmt_signed
@@ -21,6 +22,20 @@ from src.config import COLORS, DIVERGING_SCALE, MAP_TILES, MUNICIPALITIES
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 GEOJSON_PATH = PROJECT_ROOT / "data" / "geo" / "kommuner.geojson"
+
+
+class _SwedishLegend(MacroElement):
+    """Decimal comma in the colour scale; branca's axis has no format option."""
+
+    _template = Template(
+        """
+        {% macro script(this, kwargs) %}
+            d3.selectAll(".legend.leaflet-control .tick text").text(function () {
+                return this.textContent.replace(".", ",");
+            });
+        {% endmacro %}
+        """
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -41,7 +56,7 @@ def _build_colormap(scores: pd.Series) -> cm.LinearColormap:
     The composite KRI is a weighted mean of five z-scores, so its spread is well
     below one standard deviation (≈0.47 in 2024).  A fixed ±2.5 domain therefore
     compresses every municipality into the middle of the scale.  Anchoring the
-    neutral colour at 0 and the green/red steps at the year's 25th/75th
+    neutral colour at 0 and the blue/orange steps at the year's 25th/75th
     percentiles keeps the map readable *and* consistent with the risk classes
     shown in the tables.
     """
@@ -56,13 +71,16 @@ def _build_colormap(scores: pd.Series) -> cm.LinearColormap:
         # an evenly spaced symmetric domain rather than crashing branca.
         step = 2 * extent / (len(DIVERGING_SCALE) - 1)
         stops = [-extent + i * step for i in range(len(DIVERGING_SCALE))]
-    return cm.LinearColormap(
+    colormap = cm.LinearColormap(
         colors=list(DIVERGING_SCALE),
         index=stops,
         vmin=-extent,
         vmax=extent,
         caption="KRI Poäng  ·  Lägre = lägre risk",
     )
+    # Narrow enough to sit beside the zoom buttons on a phone (branca's default is 450).
+    colormap.width = 280
+    return colormap
 
 
 OUTSIDE_FILTER = "Ej i urvalet"
@@ -138,8 +156,10 @@ def build_choropleth_map(
     colormap = _build_colormap(sub["kri_score"].astype(float))
 
     m = folium.Map(
-        location=[63.0, 17.5],
-        zoom_start=5,
+        # Quarter zoom steps let the whole country fit the map height on first view.
+        location=[63.3, 17.5],
+        zoom_start=4.25,
+        zoom_snap=0.25,
         tiles=None,
         prefer_canvas=True,
         zoom_control=True,
@@ -148,7 +168,8 @@ def build_choropleth_map(
     m.get_root().html.add_child(
         folium.Element(
             "<style>.folium-map .leaflet-container "
-            f"{{ background: {MAP_TILES['background']}; }}</style>"
+            f"{{ background: {MAP_TILES['background']}; }}"
+            ".legend.leaflet-control text { font: 11px Archivo, sans-serif; }</style>"
         )
     )
     folium.TileLayer(
@@ -163,14 +184,14 @@ def build_choropleth_map(
         if feature["properties"].get("_excluded"):
             return {
                 "fillColor": COLORS["border"],
-                "color": "#CCCCCC",
+                "color": COLORS["border_strong"],
                 "weight": 0.5,
                 "fillOpacity": 0.35,
             }
         kri_val = feature["properties"].get("_kri", 0.0)
         return {
             "fillColor": colormap(kri_val),
-            "color": "#CCCCCC",
+            "color": COLORS["border_strong"],
             "weight": 0.5,
             "fillOpacity": 0.82,
         }
@@ -183,12 +204,12 @@ def build_choropleth_map(
         }
 
     tooltip_css = (
-        "font-family: 'Source Sans 3', 'Source Sans Pro', sans-serif;"
+        "font-family: Archivo, sans-serif;"
         "font-size: 13px;"
         "line-height: 1.5;"
         f"background: {COLORS['card_bg']};"
         f"border: 1px solid {COLORS['border']};"
-        "border-radius: 6px;"
+        "border-radius: 2px;"
         "padding: 12px 14px;"
         "box-shadow: 0 4px 16px rgba(0,0,0,0.10);"
         f"color: {COLORS['text_primary']};"
@@ -215,6 +236,7 @@ def build_choropleth_map(
     ).add_to(m)
 
     colormap.add_to(m)
+    _SwedishLegend().add_to(m)
 
     return m
 

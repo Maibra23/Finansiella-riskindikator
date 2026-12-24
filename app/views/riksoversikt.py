@@ -31,7 +31,8 @@ from app.components.sweden_choropleth import render_choropleth
 from src.risk_scale import RiskScale
 
 RISK_OPTIONS = ["Hög", "Medel", "Låg"]
-_RISK_DOT = {"Hög": "🔴", "Medel": "🟡", "Låg": "🟢"}
+# Streamlit colour names; the theme maps them to the risk class text colours.
+_RISK_DOT = {"Hög": ":red[●]", "Medel": ":orange[●]", "Låg": ":green[●]"}
 
 # KPI explanations, reachable by mouse, keyboard and touch through the help icon.
 _HELP_MEDIAN_KRI = (
@@ -196,9 +197,9 @@ with map_col:
             "Geografisk fördelning",
             f"Kommunerna färgade efter KRI {selected_year}",
             help_md=(
-                "Varje kommun fylls med en färg efter sin KRI-poäng: **grön** = lägre risk, "
-                "**gul** = medel, **röd** = högre risk. Färgskalan är centrerad på 0 och spänner "
-                "över årets faktiska spridning. Brytpunkterna mot grönt och rött ligger på årets "
+                "Varje kommun fylls med en färg efter sin KRI-poäng: **blå** = lägre risk, "
+                "**sand** = medel, **orange** = högre risk. Färgskalan är centrerad på 0 och spänner "
+                "över årets faktiska spridning. Brytpunkterna mot blått och orange ligger på årets "
                 "25:e och 75:e percentil, samma gränser som riskklasserna. Skalan räknas alltid "
                 "på hela riket, så färgerna ändras inte av riskfiltret. "
                 "**Kommuner utanför riskfiltret visas i ljusgrått.** Hovra över en kommun för "
@@ -206,7 +207,7 @@ with map_col:
                 "skattekraft. Kartan kan panoreras och zoomas."
             ),
         )
-        render_choropleth(year_df, selected_year, height=440, include_codes=include_codes)
+        render_choropleth(year_df, selected_year, height=480, include_codes=include_codes)
 
 with dist_col:
     with st.container(border=True):
@@ -230,8 +231,8 @@ with dist_col:
                 "**KRI-fördelningen** visar det sammansatta indexet: ett viktat medelvärde av fem "
                 "z-poäng (skuld, öppen arbetslöshet, försörjningskvot, befolkningstillväxt, "
                 "skattekraft). Värden nära 0 är genomsnittliga, negativa betyder lägre risk än "
-                f"rikssnittet. Gröna staplar = Låg risk (KRI under {fmt_decimal(_risk_scale.low, 2)}), "
-                f"gula = Medel, röda = Hög risk (KRI över {fmt_signed(_risk_scale.high, 2)}). "
+                f"rikssnittet. Blå staplar = Låg risk (KRI under {fmt_decimal(_risk_scale.low, 2)}), "
+                f"sandfärgade = Medel, orange = Hög risk (KRI över {fmt_signed(_risk_scale.high, 2)}). "
                 "Brytpunkterna är årets 25:e och 75:e percentil. Den streckade linjen är medianen. "
                 "**Rådata (skuld)** visar skuld per capita i kronor före normaliseringen och "
                 "illustrerar hur indexet gör absoluta värden jämförbara."
@@ -241,12 +242,12 @@ with dist_col:
             raw_opt = build_raw_indicator_histogram(
                 filtered_df["debt_per_capita"].astype(float).tolist(), "Skuld per capita", "kr"
             )
-            st_echarts(options=raw_opt, height="400px", key=f"raw_hist_{selected_year}_{_risk_key}")
+            st_echarts(options=raw_opt, height="440px", key=f"raw_hist_{selected_year}_{_risk_key}")
         else:
             hist_opt = build_distribution_histogram(
                 scores, median_kri, _risk_scale, total=len(scores)
             )
-            st_echarts(options=hist_opt, height="400px", key=f"dist_{selected_year}_{_risk_key}")
+            st_echarts(options=hist_opt, height="440px", key=f"dist_{selected_year}_{_risk_key}")
 
 st.space("small")
 

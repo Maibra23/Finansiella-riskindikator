@@ -3,32 +3,57 @@
 [client]
 showSidebarNavigation = false
 
-# Native theme (Streamlit 1.67). Values mirror src/config.py COLORS; see
-# UX_UI_MODERNIZATION_PLAN.md §A7.2. CSS in app/styles/theme.py only covers what
-# the theme cannot express (brand block, hero, stat strip, risk pills, tables).
+# Serves app/static/ (the Archivo font files) from the app itself.
+[server]
+enableStaticServing = true
+
+# Native theme. Values mirror src/config.py COLORS and are kept in step by
+# tests/test_design_tokens.py. CSS in app/styles/theme.py only covers what the
+# theme cannot express (slate page, white sheets, brand block, risk pills, tables).
+# backgroundColor stays light on purpose: menus, popovers and tables inherit it,
+# while the slate behind the sheets is set in CSS.
 [theme]
 base = "light"
-primaryColor = "#0B1F3F"
-backgroundColor = "#F7F8FA"
+primaryColor = "#172033"
+backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F1F3F6"
-textColor = "#1A1A2E"
+textColor = "#172033"
 borderColor = "#E3E6EB"
-linkColor = "#2F5D9E"
-baseRadius = "6px"
-font = "sans-serif"
+linkColor = "#1F5B87"
+baseRadius = "2px"
+font = "Archivo, sans-serif"
+headingFont = "Archivo, sans-serif"
 codeFont = "monospace"
 metricValueFontSize = "1.75rem"
-metricValueFontWeight = 600
+metricValueFontWeight = 700
 dataframeHeaderBackgroundColor = "#F1F3F6"
-greenColor = "#2E7D5B"
-redColor = "#B94A48"
-orangeColor = "#8F5F0A"
-chartCategoricalColors = ["#1F4E8C", "#9A78D6", "#2C8F89", "#333B47", "#A8792A"]
+# "Green" and "red" are Streamlit's names for a good and a bad change. Here they
+# are the low and high risk text colours, so a change reads like the risk classes.
+greenColor = "#1F5B87"
+redColor = "#9A3A22"
+orangeColor = "#6B6242"
+# Without these, Streamlit darkens the three colours above until they look black.
+greenTextColor = "#1F5B87"
+redTextColor = "#9A3A22"
+orangeTextColor = "#6B6242"
+# Neutral notes: st.info must not look like "Låg risk".
+blueColor = "#475066"
+chartCategoricalColors = ["#182479", "#9C7094", "#516B4F", "#741857", "#3C300D"]
+
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/fonts/Archivo-latin-wght.woff2"
+weight = "100 900"
+
+[[theme.fontFaces]]
+family = "Archivo Narrow"
+url = "app/static/fonts/ArchivoNarrow-latin-600.woff2"
+weight = "600"
 
 [theme.sidebar]
-backgroundColor = "#0B1F3F"
-secondaryBackgroundColor = "#16305C"
-textColor = "#E8ECF4"
-primaryColor = "#C4A35A"
-borderColor = "#24365A"
+backgroundColor = "#1D222A"
+secondaryBackgroundColor = "#323943"
+textColor = "#FFFFFF"
+primaryColor = "#FFFFFF"
+borderColor = "#59616D"
 linkColor = "#FFFFFF"
